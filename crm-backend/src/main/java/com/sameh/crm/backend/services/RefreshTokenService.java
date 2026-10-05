@@ -38,12 +38,15 @@ public class RefreshTokenService {
 
     private RefreshTokenRepository refreshTokenRepository;
 
+    private CrmUserDetailsService userDetailsService;
+
     @Autowired
-    public RefreshTokenService(RefreshTokenRepository repository){
+    public RefreshTokenService(RefreshTokenRepository repository, CrmUserDetailsService service){
         this.refreshTokenRepository = repository;
+        this.userDetailsService = service;
     }
 
-    public String generate(User user){
+    public String generate(CrmUserDetails user){
 
         Instant currentDate = Instant.now();
         
@@ -52,8 +55,10 @@ public class RefreshTokenService {
         String uuid = UUID.randomUUID().toString(); // refresh token identifier.
 
         JwtBuilder builder = Jwts.builder();
+
+        String userId = user.getId();
         
-        builder.subject(user.getId());
+        builder.subject(userId);
         
         builder.issuedAt(Date.from(currentDate));
 
@@ -69,7 +74,9 @@ public class RefreshTokenService {
 
         String tokenHash = hashToken(jwtToken);
 
-        RefreshToken refreshToken = new RefreshToken(uuid, tokenHash, expirationInstant, currentDate, null);
+        RefreshToken refreshToken = new RefreshToken(userId, tokenHash, expirationInstant, currentDate, null);
+        
+        refreshToken.setId(uuid);
 
         this.refreshTokenRepository.save(refreshToken);
 
@@ -93,20 +100,36 @@ public class RefreshTokenService {
 
     }
 
+    public void revoke(String token){
 
-    public void validate(String token){
+        RefreshToken refreshToken = getTokenEntity(token);
 
-       Claims claims = Jwts.parser().verifyWith(getSecretKey()).build().parseSignedClaims(token).getPayload();
+        if(refreshToken.getRevokedAt() != null){
+            throw new RefreshTokenValidationException("Invalid refresh token", "Refresh token already revoked at " + refreshToken.getRevokedAt().toString());
+        }
+        
+        Instant revocationTime = Instant.now();
 
-       String hash = hashToken(token);
+        int updateCount = this.refreshTokenRepository.revokeIfActive(refreshToken.getId(), revocationTime);
 
-       Optional<RefreshToken> tokenOptional = this.refreshTokenRepository.findByTokenHash(hash);
+        if(updateCount == 0)
+            throw new RefreshTokenValidationException("Invalid refresh token", "Token already revoked");
 
-       RefreshToken existingToken = tokenOptional.orElseThrow(
-        ()-> new RefreshTokenValidationException("Wrong refresh token",
-            "Couldn't locate the entity using token hash") 
-       );
+        refreshToken.setRevokedAt(revocationTime); // Keep the JPA entity state synchronized with the DB
+    }
 
+
+    public CrmUserDetails validate(String token){
+
+        Claims claims = null;
+
+        try{
+            claims = Jwts.parser().verifyWith(getSecretKey()).build().parseSignedClaims(token).getPayload();
+        }catch(Exception ex){
+            throw new RefreshTokenValidationException("Invalid refresh token" , "Exception thrown while parsing the token", ex);
+        }
+        
+        RefreshToken existingToken = getTokenEntity(token);
 
         String tokenId = claims.getId();
         if(!tokenId.equals(existingToken.getId()))
@@ -122,6 +145,28 @@ public class RefreshTokenService {
             String actualMessage = "Entity token is revoked at :" + existingToken.getRevokedAt().toString();
             throw new RefreshTokenValidationException("Invalid refresh token", actualMessage);
         }
+
+        CrmUserDetails userDetails = this.userDetailsService.findByUserId(tokenUserId); // This will fire UserNotFoundException if no match found.
+
+        if(!userDetails.isEnabled())
+            throw new RefreshTokenValidationException("User is SUSPENDED !", "UserDetails.isEnabled = false");
+
+        return userDetails;
+
+    }
+
+    protected RefreshToken getTokenEntity(String token){
+        
+       String hash = hashToken(token);
+
+       Optional<RefreshToken> tokenOptional = this.refreshTokenRepository.findByTokenHash(hash);
+
+       RefreshToken existingToken = tokenOptional.orElseThrow(
+        ()-> new RefreshTokenValidationException("Wrong refresh token",
+            "Couldn't locate the entity using token hash") 
+       );
+
+       return existingToken;
 
     }
 

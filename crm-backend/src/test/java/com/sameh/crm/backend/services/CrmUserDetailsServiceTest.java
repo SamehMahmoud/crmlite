@@ -2,6 +2,7 @@ package com.sameh.crm.backend.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -115,6 +116,31 @@ public class CrmUserDetailsServiceTest {
         assertFalse(result.isEnabled());
 
         verify(userRepository).findByUsername("sameh");
+    }
+
+    @Test
+    void shouldLoadUserDetails() {
+
+        User user = new User();
+        user.setId("123");
+        user.setUsername("sameh");
+        user.setPasswordHash("hashed-password");
+        user.setStatus(User.UserStatus.ACTIVE);
+
+        when(userRepository.findByUsername("sameh"))
+                .thenReturn(Optional.of(user));
+
+        UserDetails result = service.loadUserByUsername("sameh");
+
+        assertInstanceOf(CrmUserDetails.class, result);
+
+        CrmUserDetails crmUserDetails =
+                (CrmUserDetails) result;
+
+        assertEquals("123", crmUserDetails.getId());
+        assertEquals("sameh", crmUserDetails.getUsername());
+        assertEquals("hashed-password", crmUserDetails.getPassword());
+        assertTrue(crmUserDetails.isEnabled());
     }
 
 

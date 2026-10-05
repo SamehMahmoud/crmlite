@@ -5,12 +5,14 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.sameh.crm.backend.services.exceptions.FieldInUseException;
+import com.sameh.crm.backend.services.exceptions.RefreshTokenValidationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -38,6 +40,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(FieldInUseException.class)
     public ResponseEntity<ErrorResponse> handleFieldInUse(FieldInUseException ex){
         ErrorResponse errorResponse = new ErrorResponse(ex.getMessage());
+        ex.printStackTrace();
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
     }
 
@@ -53,13 +56,27 @@ public class GlobalExceptionHandler {
         );
         String[] errorArr = new String[errorList.size()];
         errorArr = errorList.toArray(errorArr);
+        exception.printStackTrace();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse(errorArr));
     }
 
 
     @ExceptionHandler(Throwable.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Throwable thrw){
+        thrw.printStackTrace();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ErrorResponse("Internal error occurs !"));
+    }
+
+    @ExceptionHandler(RefreshTokenValidationException.class)
+    public ResponseEntity<ErrorResponse> handleRefreshTokenValidationException(RefreshTokenValidationException ex){
+        ex.printStackTrace();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticationException(AuthenticationException ex){
+        ex.printStackTrace();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("You are not authorized"));
     }
 
 

@@ -16,7 +16,7 @@ public class RefreshToken {
 
     @Id
     @Column(name="id")
-    @GeneratedValue(strategy = GenerationType.UUID)
+    //@GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @Column(name="user_id", nullable = false)

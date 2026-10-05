@@ -11,7 +11,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import com.sameh.crm.backend.entities.User;
-import com.sameh.crm.backend.entities.User.UserStatus;
 import com.sameh.crm.backend.repositories.UserRepository;
 
 @Service
@@ -49,15 +48,24 @@ public class CrmUserDetailsService implements UserDetailsService {
 
         User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("Invalid username or email"));
 
-        User.UserStatus status = user.getStatus();
+        //User.UserStatus status = user.getStatus();
 
-        boolean enabled = status == UserStatus.ACTIVE;
+        //boolean enabled = status == UserStatus.ACTIVE;
 
-        UserDetails details = new org.springframework.security.core.userdetails.User(user.getUsername()
-                        , user.getPasswordHash(), enabled, enabled,enabled,enabled, Collections.emptyList());
-
+        UserDetails details = new CrmUserDetails(user);
 
         return details;
+    }
+
+    public CrmUserDetails findByUserId(String userId){
+
+        Optional<User> userOpt = this.userRepository.findById(userId);
+
+        if(userOpt.isEmpty())
+            throw new UsernameNotFoundException("Invalid user Id");
+
+        return new CrmUserDetails(userOpt.get());
+
     }
 
 }

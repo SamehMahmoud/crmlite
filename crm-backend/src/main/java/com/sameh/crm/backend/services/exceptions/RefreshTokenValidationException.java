@@ -8,6 +8,10 @@ public class RefreshTokenValidationException extends RuntimeException{
         super(msg);
     }
 
+    public RefreshTokenValidationException(String msg, String actualReson, Throwable cause){
+        super(msg, cause);
+    }
+
     public String getActualReson() {
         return actualReson;
     }
