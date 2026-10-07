@@ -2,6 +2,7 @@ package com.sameh.crm.backend.services.cache;
 
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -14,7 +15,8 @@ public class RedisUserCacheService implements UserCacheService {
 
     private RedisTemplate<String,CrmUserDetails> redisTemplate;
 
-    public RedisUserCacheService(RedisTemplate template){
+    @Autowired 
+    public RedisUserCacheService(RedisTemplate<String, CrmUserDetails> template){
         this.redisTemplate = template;
     }
 
