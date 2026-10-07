@@ -33,7 +33,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-      start_period: 10s       
+      start_period: 10s
+
+
+  redis:
+    image: redis:8
+    container_name: crm-redis
+    restart: unless-stopped
+    volumes:
+      - crm-redis-data:/data
 
 
   crm-backend:
@@ -57,3 +65,4 @@ services:
 
 volumes:
   crm-postgres-data:
+  crm-redis-data:

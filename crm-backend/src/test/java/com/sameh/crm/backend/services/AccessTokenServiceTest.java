@@ -9,8 +9,14 @@ import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import com.sameh.crm.backend.repositories.UserRepository;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -19,7 +25,7 @@ import io.jsonwebtoken.security.Keys;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@ExtendWith(MockitoExtension.class)
 public class AccessTokenServiceTest {
 
 
@@ -29,10 +35,16 @@ public class AccessTokenServiceTest {
 
     private static final long EXPIRATION = 1L;
 
+    @Mock
+    private UserRepository userRepository;
+
+    @InjectMocks
+    private CrmUserDetailsService userDetailsService;
+
     @BeforeEach
     void setup(){
 
-        this.accessTokenService = new AccessTokenService();
+        this.accessTokenService = new AccessTokenService(this.userDetailsService);
 
         ReflectionTestUtils.setField(this.accessTokenService, "secret", SECRET);
 

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.repositories.UserRepository;
+import com.sameh.crm.backend.services.cache.UserCacheService;
 
 @Service
 public class CrmUserDetailsService implements UserDetailsService {
@@ -23,9 +24,12 @@ public class CrmUserDetailsService implements UserDetailsService {
     
     private UserRepository userRepository;
 
+    private UserCacheService cacheService;
+
     @Autowired 
-    public CrmUserDetailsService(UserRepository repository){
+    public CrmUserDetailsService(UserRepository repository, UserCacheService cacheService){
         this.userRepository = repository;
+        this.cacheService = cacheService;
     }
     
 
@@ -38,7 +42,8 @@ public class CrmUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        Optional<User> userOpt =null;
+        
+        Optional<User> userOpt = null;
 
         if(isEmail(username)){
             userOpt = this.userRepository.findByEmail(username);
@@ -48,10 +53,6 @@ public class CrmUserDetailsService implements UserDetailsService {
 
         User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("Invalid username or email"));
 
-        //User.UserStatus status = user.getStatus();
-
-        //boolean enabled = status == UserStatus.ACTIVE;
-
         UserDetails details = new CrmUserDetails(user);
 
         return details;
@@ -59,13 +60,34 @@ public class CrmUserDetailsService implements UserDetailsService {
 
     public CrmUserDetails findByUserId(String userId){
 
-        Optional<User> userOpt = this.userRepository.findById(userId);
 
-        if(userOpt.isEmpty())
-            throw new UsernameNotFoundException("Invalid user Id");
+        Optional<CrmUserDetails> userOpt = loadFromCache(userId);
 
-        return new CrmUserDetails(userOpt.get());
+        CrmUserDetails details = userOpt.orElseGet(()->{
+            
+            User userEntity = userRepository.findById(userId).orElseThrow(()-> new UsernameNotFoundException("Invalid user id " + userId));
+            
+            CrmUserDetails userDetails = new CrmUserDetails(userEntity);
 
+            // put to the cache
+            CrmUserDetailsService.this.putInCache(userDetails);
+
+            return userDetails;
+        
+        });
+
+        return details;
+
+    }
+
+    // this method is supposed to be controlled using Circuit breaker
+    protected Optional<CrmUserDetails> loadFromCache(String id){
+        return this.cacheService.get(id);
+    }
+
+    // this method is supposed to be controlled using Circuit breaker
+    protected void putInCache(CrmUserDetails userDetails){
+        this.cacheService.putAsync(userDetails);
     }
 
 }

@@ -1,5 +1,6 @@
 package com.sameh.crm.backend.services;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 
@@ -18,6 +19,9 @@ public class CrmUserDetails implements UserDetails {
     private String password;
     private boolean enabled;
 
+    private String email;
+    private String phone;
+    private Instant createdAt;
 
     
 
@@ -26,6 +30,10 @@ public class CrmUserDetails implements UserDetails {
         this.enabled = userEntity.getStatus() == UserStatus.ACTIVE;
         this.username = userEntity.getUsername();
         this.password = userEntity.getPasswordHash();
+
+        this.email = userEntity.getEmail();
+        this.phone = userEntity.getPhone();
+        this.createdAt = userEntity.getCreatedAt();
     }
 
     
@@ -83,6 +91,45 @@ public class CrmUserDetails implements UserDetails {
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
-    }    
+    }
+
+
+
+    public String getEmail() {
+        return email;
+    }
+
+
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+
+
+    public String getPhone() {
+        return phone;
+    }
+
+
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+    
+    
+    
 
 }

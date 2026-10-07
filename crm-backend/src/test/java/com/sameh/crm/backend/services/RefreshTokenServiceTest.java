@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.sameh.crm.backend.entities.RefreshToken;
 import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.repositories.RefreshTokenRepository;
-import com.sameh.crm.backend.services.exceptions.RefreshTokenValidationException;
+import com.sameh.crm.backend.services.exceptions.TokenValidationException;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -129,7 +129,7 @@ public class RefreshTokenServiceTest {
                 .thenReturn(Optional.empty());
 */
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.validate(token)
         );
 
@@ -163,7 +163,7 @@ public class RefreshTokenServiceTest {
         )).thenReturn(Optional.of(savedToken));
 
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.validate(token)
         );
 
@@ -200,7 +200,7 @@ public class RefreshTokenServiceTest {
         )).thenReturn(Optional.of(savedToken));
 
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.validate(token)
         );
 
@@ -236,7 +236,7 @@ public class RefreshTokenServiceTest {
         )).thenReturn(Optional.of(savedToken));
 
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.validate(token)
         );
 
@@ -278,7 +278,7 @@ public class RefreshTokenServiceTest {
                 .thenReturn(disabledUser);
 
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.validate(token)
         );
     }
@@ -334,7 +334,7 @@ public class RefreshTokenServiceTest {
                 .thenReturn(Optional.of(refreshToken));
 
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.revoke("some-token")
         );
 
@@ -368,7 +368,7 @@ public class RefreshTokenServiceTest {
         )).thenReturn(0);
 
         assertThrows(
-                RefreshTokenValidationException.class,
+                TokenValidationException.class,
                 () -> refreshTokenService.revoke("some-token")
         );
 

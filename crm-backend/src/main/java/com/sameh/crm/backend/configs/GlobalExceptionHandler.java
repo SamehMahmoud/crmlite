@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.sameh.crm.backend.services.exceptions.FieldInUseException;
-import com.sameh.crm.backend.services.exceptions.RefreshTokenValidationException;
+import com.sameh.crm.backend.services.exceptions.TokenValidationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -67,8 +67,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ErrorResponse("Internal error occurs !"));
     }
 
-    @ExceptionHandler(RefreshTokenValidationException.class)
-    public ResponseEntity<ErrorResponse> handleRefreshTokenValidationException(RefreshTokenValidationException ex){
+    @ExceptionHandler(TokenValidationException.class)
+    public ResponseEntity<ErrorResponse> handleRefreshTokenValidationException(TokenValidationException ex){
         ex.printStackTrace();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(ex.getMessage()));
     }

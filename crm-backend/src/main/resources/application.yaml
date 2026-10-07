@@ -5,7 +5,12 @@ spring:
     url: ${POSTGRES_URL}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
-
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
+      timeout: ${REDIS_COMMAND_TIMEOUT:500ms}
 server:
   servlet:
     context-path: /api/v1
@@ -21,4 +26,4 @@ jwt:
     expiration: ${JWT_ACCESS_EXPIRATION}
   refresh:
     secret: ${JWT_REFRESH_SECRET}
-    expiration: ${JWT_REFRESH_EXPIRATION}  
+    expiration: ${JWT_REFRESH_EXPIRATION}

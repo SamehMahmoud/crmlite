@@ -19,10 +19,11 @@ import org.springframework.stereotype.Service;
 import com.sameh.crm.backend.entities.RefreshToken;
 import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.repositories.RefreshTokenRepository;
-import com.sameh.crm.backend.services.exceptions.RefreshTokenValidationException;
+import com.sameh.crm.backend.services.exceptions.TokenValidationException;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
@@ -105,7 +106,7 @@ public class RefreshTokenService {
         RefreshToken refreshToken = getTokenEntity(token);
 
         if(refreshToken.getRevokedAt() != null){
-            throw new RefreshTokenValidationException("Invalid refresh token", "Refresh token already revoked at " + refreshToken.getRevokedAt().toString());
+            throw new TokenValidationException("Invalid refresh token", "Refresh token already revoked at " + refreshToken.getRevokedAt().toString());
         }
         
         Instant revocationTime = Instant.now();
@@ -113,7 +114,7 @@ public class RefreshTokenService {
         int updateCount = this.refreshTokenRepository.revokeIfActive(refreshToken.getId(), revocationTime);
 
         if(updateCount == 0)
-            throw new RefreshTokenValidationException("Invalid refresh token", "Token already revoked");
+            throw new TokenValidationException("Invalid refresh token", "Token already revoked");
 
         refreshToken.setRevokedAt(revocationTime); // Keep the JPA entity state synchronized with the DB
     }
@@ -125,31 +126,31 @@ public class RefreshTokenService {
 
         try{
             claims = Jwts.parser().verifyWith(getSecretKey()).build().parseSignedClaims(token).getPayload();
-        }catch(Exception ex){
-            throw new RefreshTokenValidationException("Invalid refresh token" , "Exception thrown while parsing the token", ex);
+        }catch(JwtException ex){
+            throw new TokenValidationException("Invalid refresh token" , "Exception thrown while parsing the token", ex);
         }
         
         RefreshToken existingToken = getTokenEntity(token);
 
         String tokenId = claims.getId();
         if(!tokenId.equals(existingToken.getId()))
-            throw new RefreshTokenValidationException("Invalid refresh token", "Token id (jti) does not match entity.getId()");
+            throw new TokenValidationException("Invalid refresh token", "Token id (jti) does not match entity.getId()");
         
 
         String tokenUserId = claims.getSubject();
         if(!tokenUserId.equals(existingToken.getUserId()))
-            throw new RefreshTokenValidationException("Invalid refresh token", "Token subject does not match entity.getUserId()");
+            throw new TokenValidationException("Invalid refresh token", "Token subject does not match entity.getUserId()");
 
         
         if(existingToken.getRevokedAt() != null){
             String actualMessage = "Entity token is revoked at :" + existingToken.getRevokedAt().toString();
-            throw new RefreshTokenValidationException("Invalid refresh token", actualMessage);
+            throw new TokenValidationException("Invalid refresh token", actualMessage);
         }
 
         CrmUserDetails userDetails = this.userDetailsService.findByUserId(tokenUserId); // This will fire UserNotFoundException if no match found.
 
         if(!userDetails.isEnabled())
-            throw new RefreshTokenValidationException("User is SUSPENDED !", "UserDetails.isEnabled = false");
+            throw new TokenValidationException("User is SUSPENDED !", "UserDetails.isEnabled = false");
 
         return userDetails;
 
@@ -162,7 +163,7 @@ public class RefreshTokenService {
        Optional<RefreshToken> tokenOptional = this.refreshTokenRepository.findByTokenHash(hash);
 
        RefreshToken existingToken = tokenOptional.orElseThrow(
-        ()-> new RefreshTokenValidationException("Wrong refresh token",
+        ()-> new TokenValidationException("Wrong refresh token",
             "Couldn't locate the entity using token hash") 
        );
 
