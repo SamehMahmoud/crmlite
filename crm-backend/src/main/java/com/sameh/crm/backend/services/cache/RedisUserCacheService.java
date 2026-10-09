@@ -17,7 +17,7 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 @Service 
 public class RedisUserCacheService implements UserCacheService {
 
-    private static final String CIRCUIT_BREAKER_NAME = "redisCache";
+    private static final String CIRCUIT_BREAKER_NAME = "rediscache";
 
     private static final Logger LOG = LoggerFactory.getLogger(RedisUserCacheService.class);
 
