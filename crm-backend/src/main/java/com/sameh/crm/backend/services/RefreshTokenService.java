@@ -9,18 +9,13 @@ import java.util.Date;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
-
 import javax.crypto.SecretKey;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
 import com.sameh.crm.backend.entities.RefreshToken;
-import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.repositories.RefreshTokenRepository;
 import com.sameh.crm.backend.services.exceptions.TokenValidationException;
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.JwtException;
