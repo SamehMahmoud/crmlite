@@ -7,12 +7,15 @@ import com.sameh.crm.backend.entities.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
-import static java.lang.System.out;
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest
+@Transactional
 public class CustomerRepositoryTest {
 
     @Autowired
@@ -26,15 +29,28 @@ public class CustomerRepositoryTest {
 
     @Test
     void shouldSaveCustomer(){
+        String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
 
-        User detachedUser = new User("AhmedKamal02","002010369311004","testxx@gmail.com");
+        User detachedUser = new User(
+                "AhmedKamal" + uniqueSuffix,
+                "002010369311004",
+                "test" + uniqueSuffix + "@gmail.com"
+        );
         detachedUser.setFirstName("Ahmed");
         detachedUser.setLastName("Ali");
         detachedUser.setPasswordHash("dasdasldjalskdjlakshashahs");
         User presistedUser = this.userRepository.save(detachedUser);
 
-        Organization detachedTenant = new Organization("test tenant", "tenantxx@gmail.com", "0114151521152");
-        detachedTenant.setCreatedBy(presistedUser.getId());
+        Organization detachedTenant = new Organization(
+                "test tenant",
+                "tenant" + uniqueSuffix + "@gmail.com",
+                "0114151521152",
+                null,
+                null,
+                null,
+                null,
+                presistedUser.getId()
+        );
         Organization presistedTenant = this.tenantRepository.save(detachedTenant);
 
 
@@ -52,11 +68,6 @@ public class CustomerRepositoryTest {
         assertEquals(presistedTenant.getId(), foundCustomer.getOrgId());
         assertEquals(presistedUser.getId(), foundCustomer.getCreatedBy());
 
-        this.customerRepository.delete(presistedCustomer);
-        this.tenantRepository.delete(presistedTenant);
-        this.userRepository.delete(presistedUser);
-
-        out.println("CustomerRepository test done !");
     }
 
 }

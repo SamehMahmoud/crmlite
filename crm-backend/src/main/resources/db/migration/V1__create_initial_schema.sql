@@ -11,14 +11,26 @@ CREATE TABLE APP_USER (
     created_at timestamptz NOT NULL
 );
 
+
 CREATE TABLE ORGANIZATION (
     id varchar(36) PRIMARY KEY,
     name varchar(50) NOT NULL,
     phone varchar(50),
     email varchar(50) UNIQUE NOT NULL,
+    website varchar(255),
+    address varchar(255),
+    business_category varchar(100),
+    country varchar(60),
     status varchar(20) NOT NULL,
     created_at timestamptz NOT NULL,
-    created_by varchar(36) NOT NULL
+    updated_at timestamptz NOT NULL,
+    created_by varchar(36) NOT NULL,
+
+    CONSTRAINT chk_organization_status
+        CHECK (status IN ('ACTIVE', 'INACTIVE')),
+
+    CONSTRAINT fk_organization_created_by
+        FOREIGN KEY (created_by) REFERENCES APP_USER(id)
 );
 
 CREATE INDEX org_created_by_idx ON ORGANIZATION(created_by);
@@ -27,6 +39,7 @@ CREATE INDEX org_name_idx ON ORGANIZATION(name);
 CREATE TABLE USER_ORG (
     user_id varchar(36) NOT NULL REFERENCES APP_USER(id),
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    created_by varchar(36) NOT NULL REFERENCES APP_USER(id),
     role varchar(50) NOT NULL,
     PRIMARY KEY (user_id, org_id)
 );

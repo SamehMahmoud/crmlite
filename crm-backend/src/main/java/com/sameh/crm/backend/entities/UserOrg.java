@@ -6,13 +6,18 @@ import jakarta.persistence.*;
 @Table(name="USER_ORG")
 public class UserOrg {
 
+    public enum UserRole {
+        OWNER, ADMIN, MEMBER
+    }
+
     public UserOrg() {
     }
 
-    public UserOrg(User user, Organization org, String role) {
+    public UserOrg(User user, Organization org, UserRole role, String createdBy) {
         this.user = user;
         this.organization = org;
         this.role = role;
+        this.createdBy = createdBy;
         this.id = new UserOrgCompositeId();
         this.id.setOrgId(this.organization.getId());
         this.id.setUserId(this.user.getId());
@@ -31,8 +36,12 @@ public class UserOrg {
     @JoinColumn(name="org_id", nullable = false)
     private Organization organization;
 
-    @Column(name="role", nullable = false)
-    private String role;
+    @Enumerated(EnumType.STRING)
+    @Column(name="role", nullable = false, length = 50)
+    private UserRole role;
+
+    @Column(name="created_by", nullable = false, length = 36)
+    private String createdBy;
 
     public UserOrgCompositeId getId() {
         return id;
@@ -58,13 +67,20 @@ public class UserOrg {
         this.organization = org;
     }
 
-    public String getRole() {
+    public UserRole getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(UserRole role) {
         this.role = role;
     }
 
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(String createdBy) {
+        this.createdBy = createdBy;
+    }
 
 }
