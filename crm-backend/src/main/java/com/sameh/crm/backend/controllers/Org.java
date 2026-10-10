@@ -1,10 +1,12 @@
 package com.sameh.crm.backend.controllers;
 
-import com.sameh.crm.backend.entities.Organization;
 import com.sameh.crm.backend.models.OrganizationRequest;
+import com.sameh.crm.backend.models.OrganizationDTO;
 import com.sameh.crm.backend.services.CrmUserDetails;
 import com.sameh.crm.backend.services.OrganizationService;
 import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,25 +27,42 @@ public class Org {
         this.organizationService = organizationService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<OrganizationDTO>> getOrganizationsForCurrentUser() {
+        CrmUserDetails userDetails = (CrmUserDetails) SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getPrincipal();
+
+        List<OrganizationDTO> organizations = organizationService.getOrganizationsForUser(userDetails)
+                .stream()
+                .map(OrganizationDTO::new)
+                .toList();
+        return ResponseEntity.ok(organizations);
+    }
+
     @PostMapping
-    public ResponseEntity<Organization> createOrganization(
+    public ResponseEntity<OrganizationDTO> createOrganization(
             @Valid @RequestBody OrganizationRequest request
     ) {
         CrmUserDetails userDetails = (CrmUserDetails) SecurityContextHolder.getContext()
                 .getAuthentication()
                 .getPrincipal();
 
-        Organization organization = organizationService.createOrganization(request, userDetails);
-        return ResponseEntity.status(HttpStatus.CREATED).body(organization);
+        OrganizationDTO response = new OrganizationDTO(
+                organizationService.createOrganization(request, userDetails)
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{organizationId}")
-    public ResponseEntity<Organization> updateOrganization(
+    public ResponseEntity<OrganizationDTO> updateOrganization(
             @PathVariable String organizationId,
             @Valid @RequestBody OrganizationRequest request
     ) {
-        Organization organization = organizationService.updateOrganization(organizationId, request);
-        return ResponseEntity.ok(organization);
+        OrganizationDTO response = new OrganizationDTO(
+                organizationService.updateOrganization(organizationId, request)
+        );
+        return ResponseEntity.ok(response);
     }
 
 }

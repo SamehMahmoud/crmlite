@@ -11,6 +11,8 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class OrganizationService {
 
@@ -70,5 +72,12 @@ public class OrganizationService {
         organization.setCountry(request.getCountry());
 
         return organizationRepository.save(organization);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Organization> getOrganizationsForUser(CrmUserDetails userDetails) {
+        return userOrgRepository.findAllByUser_Id(userDetails.getId()).stream()
+                .map(UserOrg::getOrganization)
+                .toList();
     }
 }
