@@ -20,8 +20,8 @@ public class ContactPoint {
     @Column(name="customer_id", nullable = false)
     private String customerId; // no need for the whole Customer object
 
-    @Column(name="tenant_id", nullable = false)
-    private String tenantId; // no need for the whole Tenant object
+    @Column(name="org_id", nullable = false)
+    private String orgId; // no need for the whole Tenant object
 
     @Enumerated(EnumType.STRING)
     @Column(name="type", nullable = false)
@@ -42,10 +42,10 @@ public class ContactPoint {
     public ContactPoint() {
     }
 
-    public ContactPoint(String customerId, String tenantId, ContactPointType type, String contactValue,
+    public ContactPoint(String customerId, String orgId, ContactPointType type, String contactValue,
                         String normalizedValue, String createdBy, Instant createdAt) {
         this.customerId = customerId;
-        this.tenantId = tenantId;
+        this.orgId = orgId;
         this.type = type;
         this.contactValue = contactValue;
         this.normalizedValue = normalizedValue;
@@ -69,12 +69,12 @@ public class ContactPoint {
         this.customerId = customerId;
     }
 
-    public String getTenantId() {
-        return tenantId;
+    public String getOrgId() {
+        return orgId;
     }
 
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
+    public void setOrgId(String tenantId) {
+        this.orgId = tenantId;
     }
 
     public ContactPointType getType() {
@@ -122,7 +122,7 @@ public class ContactPoint {
         return "ContactPoint{" +
                 "id='" + id + '\'' +
                 ", customerId='" + customerId + '\'' +
-                ", tenantId='" + tenantId + '\'' +
+                ", orgId='" + orgId + '\'' +
                 ", type=" + type +
                 ", contactValue='" + contactValue + '\'' +
                 ", normalizedValue='" + normalizedValue + '\'' +

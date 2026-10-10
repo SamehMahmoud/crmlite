@@ -7,24 +7,24 @@ import java.io.Serializable;
 import java.util.Objects;
 
 @Embeddable
-public class UserTenantCompositeId implements Serializable {
+public class UserOrgCompositeId implements Serializable {
 
     @Column(name="user_id", nullable = false)
     private String userId;
 
-    @Column(name="tenant_id", nullable = false)
-    private String tenantId;
+    @Column(name="org_id", nullable = false)
+    private String orgId;
 
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
-        UserTenantCompositeId that = (UserTenantCompositeId) o;
-        return Objects.equals(userId, that.userId) && Objects.equals(tenantId, that.tenantId);
+        UserOrgCompositeId that = (UserOrgCompositeId) o;
+        return Objects.equals(userId, that.userId) && Objects.equals(orgId, that.orgId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(userId, tenantId);
+        return Objects.hash(userId, orgId);
     }
 
     public String getUserId() {
@@ -35,11 +35,11 @@ public class UserTenantCompositeId implements Serializable {
         this.userId = userId;
     }
 
-    public String getTenantId() {
-        return tenantId;
+    public String getOrgId() {
+        return orgId;
     }
 
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
+    public void setOrgId(String orgId) {
+        this.orgId = orgId;
     }
 }

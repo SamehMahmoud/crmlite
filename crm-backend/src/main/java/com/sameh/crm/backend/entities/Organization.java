@@ -5,10 +5,10 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name="TENANT")
-public class Tenant {
+@Table(name="ORGANIZATION")
+public class Organization {
 
-    public enum TenantStatus{
+    public enum OrgStatus{
         ACTIVE, INACTIVE
     }
 
@@ -28,7 +28,7 @@ public class Tenant {
 
     @Enumerated(EnumType.STRING)
     @Column(name="status", nullable = false)
-    private TenantStatus status;
+    private OrgStatus status;
 
     @Column(name="created_at", nullable = false)
     private Instant createdAt;
@@ -36,14 +36,14 @@ public class Tenant {
     @Column(name="created_by", nullable = false)
     private String createdBy;
 
-    public Tenant() {
+    public Organization() {
     }
 
-    public Tenant(String name, String email, String phone) {
-        this(name,email,phone,TenantStatus.ACTIVE, Instant.now());
+    public Organization(String name, String email, String phone) {
+        this(name,email,phone,OrgStatus.ACTIVE, Instant.now());
     }
 
-    public Tenant(String name, String email, String phone, TenantStatus status, Instant instant) {
+    public Organization(String name, String email, String phone, OrgStatus status, Instant instant) {
         this.name = name;
         this.email = email;
         this.phone = phone;
@@ -83,11 +83,11 @@ public class Tenant {
         this.phone = phone;
     }
 
-    public TenantStatus getStatus() {
+    public OrgStatus getStatus() {
         return status;
     }
 
-    public void setStatus(TenantStatus status) {
+    public void setStatus(OrgStatus status) {
         this.status = status;
     }
 
@@ -109,7 +109,7 @@ public class Tenant {
 
     @Override
     public String toString() {
-        return "Tenant{" +
+        return "Organization{" +
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
                 ", email='" + email + '\'' +

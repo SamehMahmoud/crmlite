@@ -2,7 +2,7 @@ package com.sameh.crm.backend.repositories;
 
 
 import com.sameh.crm.backend.entities.Customer;
-import com.sameh.crm.backend.entities.Tenant;
+import com.sameh.crm.backend.entities.Organization;
 import com.sameh.crm.backend.entities.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +33,9 @@ public class CustomerRepositoryTest {
         detachedUser.setPasswordHash("dasdasldjalskdjlakshashahs");
         User presistedUser = this.userRepository.save(detachedUser);
 
-        Tenant detachedTenant = new Tenant("test tenant", "tenantxx@gmail.com", "0114151521152");
+        Organization detachedTenant = new Organization("test tenant", "tenantxx@gmail.com", "0114151521152");
         detachedTenant.setCreatedBy(presistedUser.getId());
-        Tenant presistedTenant = this.tenantRepository.save(detachedTenant);
+        Organization presistedTenant = this.tenantRepository.save(detachedTenant);
 
 
         String customerName = "Hany Ali";
@@ -49,7 +49,7 @@ public class CustomerRepositoryTest {
 
         assertEquals(customerName, foundCustomer.getName());
         assertEquals(Customer.CustomerType.INDIVIDUAL, foundCustomer.getType());
-        assertEquals(presistedTenant.getId(), foundCustomer.getTenantId());
+        assertEquals(presistedTenant.getId(), foundCustomer.getOrgId());
         assertEquals(presistedUser.getId(), foundCustomer.getCreatedBy());
 
         this.customerRepository.delete(presistedCustomer);

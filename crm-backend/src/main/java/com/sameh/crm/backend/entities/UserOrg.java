@@ -3,23 +3,23 @@ package com.sameh.crm.backend.entities;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name="USER_TENANT")
-public class UserTenant {
+@Table(name="USER_ORG")
+public class UserOrg {
 
-    public UserTenant() {
+    public UserOrg() {
     }
 
-    public UserTenant(User user, Tenant tenant, String role) {
+    public UserOrg(User user, Organization org, String role) {
         this.user = user;
-        this.tenant = tenant;
+        this.organization = org;
         this.role = role;
-        this.id = new UserTenantCompositeId();
-        this.id.setTenantId(this.tenant.getId());
+        this.id = new UserOrgCompositeId();
+        this.id.setOrgId(this.organization.getId());
         this.id.setUserId(this.user.getId());
     }
 
     @EmbeddedId
-    private UserTenantCompositeId id;
+    private UserOrgCompositeId id;
 
     @ManyToOne
     @MapsId("userId")
@@ -27,18 +27,18 @@ public class UserTenant {
     private User user;
 
     @ManyToOne
-    @MapsId("tenantId")
-    @JoinColumn(name="tenant_id", nullable = false)
-    private Tenant tenant;
+    @MapsId("orgId")
+    @JoinColumn(name="org_id", nullable = false)
+    private Organization organization;
 
     @Column(name="role", nullable = false)
     private String role;
 
-    public UserTenantCompositeId getId() {
+    public UserOrgCompositeId getId() {
         return id;
     }
 
-    public void setId(UserTenantCompositeId id) {
+    public void setId(UserOrgCompositeId id) {
         this.id = id;
     }
 
@@ -50,12 +50,12 @@ public class UserTenant {
         this.user = user;
     }
 
-    public Tenant getTenant() {
-        return tenant;
+    public Organization getOrganization() {
+        return organization;
     }
 
-    public void setTenant(Tenant tenant) {
-        this.tenant = tenant;
+    public void setOrganization(Organization org) {
+        this.organization = org;
     }
 
     public String getRole() {

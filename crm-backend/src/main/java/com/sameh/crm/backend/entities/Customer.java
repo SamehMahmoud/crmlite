@@ -1,10 +1,8 @@
 package com.sameh.crm.backend.entities;
 
 import jakarta.persistence.*;
-
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @Entity
 @Table(name="CUSTOMER")
@@ -23,8 +21,8 @@ public class Customer {
 //    @JoinColumn(name="tenant_id", nullable = false)
 //    private Tenant tenant;
 
-    @Column(name="tenant_id", nullable = false)
-    private String tenantId;
+    @Column(name="org_id", nullable = false)
+    private String orgId;
 
     @Enumerated(EnumType.STRING)
     @Column(name="type", nullable = false)
@@ -50,12 +48,12 @@ public class Customer {
     public Customer() {
     }
 
-    public Customer(String tenantId, CustomerType type, String name, String userId) {
-        this(tenantId, type, name, userId, Instant.now());
+    public Customer(String orgId, CustomerType type, String name, String userId) {
+        this(orgId, type, name, userId, Instant.now());
     }
 
-    public Customer(String tenantId, CustomerType type, String name, String userId, Instant createdAt) {
-        this.tenantId = tenantId;
+    public Customer(String orgId, CustomerType type, String name, String userId, Instant createdAt) {
+        this.orgId = orgId;
         this.type = type;
         this.name = name;
         this.createdBy = userId;
@@ -102,12 +100,12 @@ public class Customer {
         this.contactPoints = contactPoints;
     }
 
-    public String getTenantId() {
-        return tenantId;
+    public String getOrgId() {
+        return orgId;
     }
 
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
+    public void setOrgId(String tenantId) {
+        this.orgId = tenantId;
     }
 
     public String getCreatedBy() {
@@ -122,7 +120,7 @@ public class Customer {
     public String toString() {
         return "Customer{" +
                 "id='" + id + '\'' +
-                ", tenantId=" + tenantId +
+                ", orgId=" + orgId +
                 ", type=" + type +
                 ", name='" + name + '\'' +
                 ", createdBy=" + createdBy +
