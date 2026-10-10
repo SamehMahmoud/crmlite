@@ -33,10 +33,7 @@ public class Org {
                 .getAuthentication()
                 .getPrincipal();
 
-        List<OrganizationDTO> organizations = organizationService.getOrganizationsForUser(userDetails)
-                .stream()
-                .map(OrganizationDTO::new)
-                .toList();
+        List<OrganizationDTO> organizations = organizationService.getOrganizationsForUser(userDetails);
         return ResponseEntity.ok(organizations);
     }
 
@@ -48,9 +45,7 @@ public class Org {
                 .getAuthentication()
                 .getPrincipal();
 
-        OrganizationDTO response = new OrganizationDTO(
-                organizationService.createOrganization(request, userDetails)
-        );
+        OrganizationDTO response = organizationService.createOrganization(request, userDetails);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -59,9 +54,7 @@ public class Org {
             @PathVariable String organizationId,
             @Valid @RequestBody OrganizationRequest request
     ) {
-        OrganizationDTO response = new OrganizationDTO(
-                organizationService.updateOrganization(organizationId, request)
-        );
+        OrganizationDTO response = organizationService.updateOrganization(organizationId, request);
         return ResponseEntity.ok(response);
     }
 

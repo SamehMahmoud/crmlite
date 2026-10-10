@@ -3,6 +3,7 @@ package com.sameh.crm.backend.services;
 import com.sameh.crm.backend.entities.Organization;
 import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.entities.UserOrg;
+import com.sameh.crm.backend.models.OrganizationDTO;
 import com.sameh.crm.backend.models.OrganizationRequest;
 import com.sameh.crm.backend.repositories.OrganizationRepository;
 import com.sameh.crm.backend.repositories.UserOrgRepository;
@@ -31,7 +32,7 @@ public class OrganizationService {
     }
 
     @Transactional
-    public Organization createOrganization(OrganizationRequest request, CrmUserDetails userDetails) {
+    public OrganizationDTO createOrganization(OrganizationRequest request, CrmUserDetails userDetails) {
         Organization organization = new Organization(
                 request.getName(),
                 request.getEmail(),
@@ -53,11 +54,11 @@ public class OrganizationService {
         );
         userOrgRepository.save(ownerMembership);
 
-        return savedOrganization;
+        return new OrganizationDTO(savedOrganization);
     }
 
     @Transactional
-    public Organization updateOrganization(String organizationId, OrganizationRequest request) {
+    public OrganizationDTO updateOrganization(String organizationId, OrganizationRequest request) {
         Organization organization = organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Organization not found: " + organizationId
@@ -71,13 +72,14 @@ public class OrganizationService {
         organization.setAddress(request.getAddress());
         organization.setCountry(request.getCountry());
 
-        return organizationRepository.save(organization);
+        return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
     }
 
     @Transactional(readOnly = true)
-    public List<Organization> getOrganizationsForUser(CrmUserDetails userDetails) {
+    public List<OrganizationDTO> getOrganizationsForUser(CrmUserDetails userDetails) {
         return userOrgRepository.findAllByUser_Id(userDetails.getId()).stream()
                 .map(UserOrg::getOrganization)
+                .map(OrganizationDTO::new)
                 .toList();
     }
 }

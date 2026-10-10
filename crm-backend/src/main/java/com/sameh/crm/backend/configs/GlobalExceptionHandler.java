@@ -3,6 +3,7 @@ package com.sameh.crm.backend.configs;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
@@ -77,6 +78,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleAuthenticationException(AuthenticationException ex){
         ex.printStackTrace();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("You are not authorized"));
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleEntityNotFoundException(EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(ex.getMessage()));
     }
 
 
