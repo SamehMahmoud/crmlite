@@ -1,6 +1,7 @@
 package com.sameh.crm.backend.services;
 
 import com.sameh.crm.backend.entities.Organization;
+import com.sameh.crm.backend.entities.Organization.OrgStatus;
 import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.entities.UserOrg;
 import com.sameh.crm.backend.models.OrganizationDTO;
@@ -75,11 +76,32 @@ public class OrganizationService {
         return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
     }
 
+    @Transactional
+    public OrganizationDTO enableOrganization(String organizationId) {
+        Organization organization = findOrganization(organizationId);
+        organization.setStatus(OrgStatus.ACTIVE);
+        return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+    }
+
+    @Transactional
+    public OrganizationDTO disableOrganization(String organizationId) {
+        Organization organization = findOrganization(organizationId);
+        organization.setStatus(OrgStatus.INACTIVE);
+        return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+    }
+
     @Transactional(readOnly = true)
     public List<OrganizationDTO> getOrganizationsForUser(CrmUserDetails userDetails) {
         return userOrgRepository.findAllByUser_Id(userDetails.getId()).stream()
                 .map(UserOrg::getOrganization)
                 .map(OrganizationDTO::new)
                 .toList();
+    }
+
+    private Organization findOrganization(String organizationId) {
+        return organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Organization not found: " + organizationId
+                ));
     }
 }

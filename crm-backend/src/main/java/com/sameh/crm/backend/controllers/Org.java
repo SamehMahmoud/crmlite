@@ -58,4 +58,14 @@ public class Org {
         return ResponseEntity.ok(response);
     }
 
+    @PutMapping("/{organizationId}/enable")
+    public ResponseEntity<OrganizationDTO> enableOrganization(@PathVariable String organizationId) {
+        return ResponseEntity.ok(organizationService.enableOrganization(organizationId));
+    }
+
+    @PutMapping("/{organizationId}/disable")
+    public ResponseEntity<OrganizationDTO> disableOrganization(@PathVariable String organizationId) {
+        return ResponseEntity.ok(organizationService.disableOrganization(organizationId));
+    }
+
 }
