@@ -24,10 +24,13 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.sameh.crm.backend.domains.auth.exceptions.TokenValidationException;
+import com.sameh.crm.backend.domains.auth.repos.RefreshTokenRepository;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetailsService;
+import com.sameh.crm.backend.domains.auth.services.RefreshTokenService;
 import com.sameh.crm.backend.entities.RefreshToken;
 import com.sameh.crm.backend.entities.User;
-import com.sameh.crm.backend.repositories.RefreshTokenRepository;
-import com.sameh.crm.backend.services.exceptions.TokenValidationException;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

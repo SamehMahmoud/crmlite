@@ -1,9 +1,12 @@
 package com.sameh.crm.backend.repositories;
 
 
+import com.sameh.crm.backend.domains.auth.repos.UserRepository;
+import com.sameh.crm.backend.domains.organization.entities.Organization;
+import com.sameh.crm.backend.domains.organization.repos.TenantRepository;
 import com.sameh.crm.backend.entities.Customer;
-import com.sameh.crm.backend.entities.Organization;
 import com.sameh.crm.backend.entities.User;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

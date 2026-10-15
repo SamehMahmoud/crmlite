@@ -95,3 +95,17 @@ SELECT cron.schedule(
     '*/15 * * * *',
     $$DELETE FROM REFRESH_TOKEN WHERE expires_at <= now()$$
 );
+
+
+CREATE TABLE MEMBERSHIP_INVITATION(
+    id varchar(36) PRIMARY KEY,
+    invitee_email varchar(50) NOT NULL,
+    invitee_user_id varchar(36) REFERENCES APP_USER(id),
+    intended_role varchar(50) NOT NULL,
+    org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    created_by varchar(36) NOT NULL
+    created_at timestamptz NOT NULL,
+    expires_at timestamptz NOT NULL,
+    accepted_at timestamptz,
+    revoked_at timestamptz
+);

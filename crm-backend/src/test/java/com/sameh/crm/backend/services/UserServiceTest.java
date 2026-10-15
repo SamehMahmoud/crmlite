@@ -1,10 +1,12 @@
 package com.sameh.crm.backend.services;
 
+import com.sameh.crm.backend.domains.auth.dto.RegistrationRequest;
+import com.sameh.crm.backend.domains.auth.dto.RegistrationResponse;
+import com.sameh.crm.backend.domains.auth.repos.UserRepository;
+import com.sameh.crm.backend.domains.auth.services.UserService;
 import com.sameh.crm.backend.entities.User;
-import com.sameh.crm.backend.models.RegistrationRequest;
 import com.sameh.crm.backend.models.RegistrationRequestTest;
-import com.sameh.crm.backend.models.RegistrationResponse;
-import com.sameh.crm.backend.repositories.UserRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

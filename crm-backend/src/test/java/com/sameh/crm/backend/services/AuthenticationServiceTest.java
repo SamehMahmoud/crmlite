@@ -17,8 +17,12 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
-import com.sameh.crm.backend.models.AuthenticationRequest;
-import com.sameh.crm.backend.models.AuthenticationResponse;
+import com.sameh.crm.backend.domains.auth.dto.AuthenticationRequest;
+import com.sameh.crm.backend.domains.auth.dto.AuthenticationResponse;
+import com.sameh.crm.backend.domains.auth.services.AccessTokenService;
+import com.sameh.crm.backend.domains.auth.services.AuthenticationService;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
+import com.sameh.crm.backend.domains.auth.services.RefreshTokenService;
 
 @ExtendWith (MockitoExtension.class)
 public class AuthenticationServiceTest {

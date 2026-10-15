@@ -21,8 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+import com.sameh.crm.backend.domains.auth.repos.UserRepository;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetailsService;
 import com.sameh.crm.backend.entities.User;
-import com.sameh.crm.backend.repositories.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class CrmUserDetailsServiceTest {

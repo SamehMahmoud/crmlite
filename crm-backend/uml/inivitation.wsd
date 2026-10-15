@@ -1,0 +1,29 @@
+@@startuml
+autonumber
+actor "Owner or Admin" as User
+participant "Organization service" as Service
+participant "Repository" as Repo
+participant "MessageQueue" as MQ
+participant "InvitationConsumer" as IC
+actor Employee as Emp
+
+User -> Service: Create invitation (email + role)
+Service -> Repo : Check if the given email exists.
+alt user already exists
+    Service -> Repo: Check if the user belongs to the org
+    alt user belongs to the Organization
+        Service --> User: reject the request
+    else user doesn't belong to the Organization
+        Service -> Service: continue invitation process    
+    end
+else user doesn't exist 
+    Service -> Service : continue the invitation process
+end
+Service -> Repo: create invitation record
+Repo -> Repo: commit transaction
+Repo --// Service: transaction committed event
+Service -> MQ: send invitation message
+MQ -> IC: delegate invitation to the consumer
+IC -> Emp: Email the employee
+
+@@enduml

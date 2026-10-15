@@ -8,6 +8,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.sameh.crm.backend.domains.auth.dto.RegistrationRequest;
+
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;

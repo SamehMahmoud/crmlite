@@ -16,7 +16,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.sameh.crm.backend.repositories.UserRepository;
+import com.sameh.crm.backend.domains.auth.repos.UserRepository;
+import com.sameh.crm.backend.domains.auth.services.AccessTokenService;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetailsService;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
