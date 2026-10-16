@@ -2,17 +2,17 @@ package com.sameh.crm.backend.domains.organization.dto;
 
 import java.time.Instant;
 
-public class MembershipInvitationResponse {
+public class MembershipInvitationDTO {
 
     private String invitationId;
     private String inviteeEmail;
     private Instant expirationDate;
 
     
-    public MembershipInvitationResponse() {
+    public MembershipInvitationDTO() {
     }
 
-    public MembershipInvitationResponse(String invitationId, String inviteeEmail, Instant expirationDate) {
+    public MembershipInvitationDTO(String invitationId, String inviteeEmail, Instant expirationDate) {
         this.invitationId = invitationId;
         this.inviteeEmail = inviteeEmail;
         this.expirationDate = expirationDate;

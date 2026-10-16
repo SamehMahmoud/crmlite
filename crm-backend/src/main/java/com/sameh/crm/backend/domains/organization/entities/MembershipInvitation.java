@@ -1,17 +1,13 @@
 package com.sameh.crm.backend.domains.organization.entities;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import java.time.Instant;
-
-import com.sameh.crm.backend.domains.organization.entities.UserOrg.UserRole;
 
 @Entity
 @Table(name = "MEMBERSHIP_INVITATION")
@@ -48,9 +44,6 @@ public class MembershipInvitation {
 
     @Column(name = "revoked_at")
     private Instant revokedAt;
-
-    @Column(name = "invitation_hash", nullable = false, unique = true)
-    private String invitationHash;
 
     public MembershipInvitation() {
     }
@@ -135,20 +128,12 @@ public class MembershipInvitation {
         this.revokedAt = revokedAt;
     }
 
-    public String getInvitationHash() {
-        return invitationHash;
-    }
-
-    public void setInvitationHash(String invitationHash) {
-        this.invitationHash = invitationHash;
-    }
 
     @Override
     public String toString() {
         return "MembershipInvitation [id=" + id + ", inviteeEmail=" + inviteeEmail + ", inviteeUserId=" + inviteeUserId
                 + ", intendedRole=" + intendedRole + ", orgId=" + orgId + ", createdBy=" + createdBy + ", createdAt="
-                + createdAt + ", expiresAt=" + expiresAt + ", acceptedAt=" + acceptedAt + ", revokedAt=" + revokedAt
-                + ", invitationHash=" + invitationHash + "]";
+                + createdAt + ", expiresAt=" + expiresAt + ", acceptedAt=" + acceptedAt + ", revokedAt=" + revokedAt+ "]";
     }
 
     

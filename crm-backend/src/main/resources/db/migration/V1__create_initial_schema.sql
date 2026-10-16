@@ -39,8 +39,9 @@ CREATE INDEX org_name_idx ON ORGANIZATION(name);
 CREATE TABLE USER_ORG (
     user_id varchar(36) NOT NULL REFERENCES APP_USER(id),
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
-    created_by varchar(36) NOT NULL REFERENCES APP_USER(id),
     role varchar(50) NOT NULL,
+    created_by varchar(36) NOT NULL REFERENCES APP_USER(id),
+    created_at timestamptz NOT NULL,
     PRIMARY KEY (user_id, org_id)
 );
 

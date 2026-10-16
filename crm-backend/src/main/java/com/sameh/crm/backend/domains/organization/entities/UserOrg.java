@@ -1,6 +1,8 @@
 package com.sameh.crm.backend.domains.organization.entities;
 
 
+import java.time.Instant;
+
 import com.sameh.crm.backend.domains.auth.entities.User;
 
 import jakarta.persistence.*;
@@ -16,7 +18,7 @@ public class UserOrg {
     public UserOrg() {
     }
 
-    public UserOrg(User user, Organization org, UserRole role, String createdBy) {
+    public UserOrg(User user, Organization org, UserRole role, String createdBy, Instant createdAt) {
         this.user = user;
         this.organization = org;
         this.role = role;
@@ -24,6 +26,7 @@ public class UserOrg {
         this.id = new UserOrgCompositeId();
         this.id.setOrgId(this.organization.getId());
         this.id.setUserId(this.user.getId());
+        this.createdAt = createdAt;
     }
 
     @EmbeddedId
@@ -45,6 +48,9 @@ public class UserOrg {
 
     @Column(name="created_by", nullable = false, length = 36)
     private String createdBy;
+
+    @Column(name="created_at" , nullable = false)
+    private Instant createdAt;
 
     public UserOrgCompositeId getId() {
         return id;
@@ -84,6 +90,14 @@ public class UserOrg {
 
     public void setCreatedBy(String createdBy) {
         this.createdBy = createdBy;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
 }

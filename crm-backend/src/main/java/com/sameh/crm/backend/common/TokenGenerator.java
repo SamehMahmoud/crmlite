@@ -39,7 +39,7 @@ public class TokenGenerator {
         validateInputs(parameters);
 
         byte[] canonicalData = canonicalize(parameters);
-        byte[] signature = sign(canonicalData, secretKey);
+        byte[] signature = sign(canonicalData);
 
         return ENCODER.encodeToString(signature);
     }
@@ -63,7 +63,7 @@ public class TokenGenerator {
             }
 
             byte[] canonicalData = canonicalize(parameters);
-            byte[] expectedSignature = sign(canonicalData, secretKey);
+            byte[] expectedSignature = sign(canonicalData);
 
             return MessageDigest.isEqual(
                     expectedSignature,
