@@ -1,5 +1,6 @@
 package com.sameh.crm.backend.domains.organization.services;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +68,8 @@ public class OrganizationService {
                 user,
                 savedOrganization,
                 UserOrg.UserRole.OWNER,
-                userDetails.getId()
+                userDetails.getId(),
+                Instant.now()
         );
         userOrgRepository.save(ownerMembership);
 

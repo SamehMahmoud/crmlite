@@ -171,8 +171,9 @@ public class MembershipInvitationService {
 
         InvitationAcceptanceResponse response = new InvitationAcceptanceResponse(invitation.getId(), invitation.getOrgId(), invitation.getIntendedRole().name(), "SUCCESS");
 
-        this.eventPublisher.publishEvent(this, new MembershipInvitationAcceptanceEvent(this, response));
+        this.eventPublisher.publishEvent(new MembershipInvitationAcceptanceEvent(this, response));
     
+        return response;
     }
 
 
