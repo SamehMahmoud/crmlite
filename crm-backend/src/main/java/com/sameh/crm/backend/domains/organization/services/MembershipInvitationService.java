@@ -10,11 +10,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.sameh.crm.backend.domains.auth.entities.User;
 import com.sameh.crm.backend.domains.auth.repos.UserRepository;
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest;
+import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest.InviteeRefernceType;
 import com.sameh.crm.backend.domains.organization.dto.InvitationAcceptanceResponse;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
@@ -30,10 +32,12 @@ import com.sameh.crm.backend.domains.organization.repos.UserOrgRepository;
 
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.val;
 
+@Service
 public class MembershipInvitationService {
 
-    @Value(value = "${invitation.expiry.days}")
+    @Value(value = "${org.membership.invitation.expiry.days}")
     private long invitationExpiryInDays = 3;
 
     @Autowired
@@ -53,25 +57,56 @@ public class MembershipInvitationService {
         this.organizationRepository = organizationRepository;
     }
 
-
     @Transactional(label = "membership_invitation_creation")
-    public MembershipInvitationDTO inviteUserByEamil(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request ){
-        String email = request.getInviteeEmail();
+    public MembershipInvitationDTO processInvitationRequest(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request){
+        
         Organization organization = findOrganization(organizationId);
-        Optional<User> inviteeUserOpt = this.userRepository.findByEmail(email);
+        UserOrg.UserRole role = UserRole.valueOf(request.getIntendedRole().toUpperCase());
+        String inviteeReference = request.getInviteeReference();
+        MembershipInvitationRequest.InviteeRefernceType refernceType = request.getInviteeReferenceType();
+
+        User inviteeUser = null;
+        String email = null;
         String inviteeUserId = null;
-        if(inviteeUserOpt.isPresent()){
-            User inviteeUser = inviteeUserOpt.get();
-            inviteeUserId = inviteeUser.getId();
-            UserOrg userOrg = findMemebership(organizationId, inviteeUserId);
+
+        // Invite User by email
+        if(refernceType == InviteeRefernceType.EMAIL){
+            email = inviteeReference;
+            inviteeUser = this.userRepository.findByEmail(email).orElseGet(()->null);
+        }else{// or invite existing User
+            inviteeUserId = inviteeReference;
+            inviteeUser = this.userRepository.findById(inviteeUserId).orElseThrow(()->new EntityNotFoundException("Invalid user Id :" + inviteeReference));
+            email = inviteeUser.getEmail();
+        }
+
+        // Check if the use exists and already joined the Organization before
+        if(inviteeUser != null){
+            UserOrg userOrg = findMemebership(organizationId, inviteeUser.getId());
             if(userOrg != null){
                 throw new EntityExistsException("User : " + inviteeUser.getUsername() + " already exists in the organization " + organization.getName());
-            }
+            }            
         }
+
+        int validInvitationCount = this.membershipInvitationRepo.getValidInvitationsCount(email, organizationId);
+
+        if(validInvitationCount > 0)
+            throw new EntityExistsException("Invitee already has an invitation for this organization");
+
+        MembershipInvitation membershipInvitation = createMembershipInvitation(invitor, organizationId, email,inviteeUserId, role);
+        MembershipInvitation savedMembershipInvitation = this.membershipInvitationRepo.save(membershipInvitation);
+        
+        // Publish the event to send mail
+        this.eventPublisher.publishEvent(new MembershipInvitationEvent(this, savedMembershipInvitation));
+
+        MembershipInvitationDTO response = MembershipInvitationDTO.fromEntity(savedMembershipInvitation);
+        return response;
+    }
+
+
+    private MembershipInvitation createMembershipInvitation(CrmUserDetails invitor, String organizationId, String email, String inviteeUserId, UserOrg.UserRole role) {
+        String id = UUID.randomUUID().toString();
         Instant currentInstant = Instant.now();
         Instant expiryInstant = currentInstant.plus(invitationExpiryInDays, ChronoUnit.DAYS);
-        UserOrg.UserRole role = UserRole.valueOf(request.getIntendedRole());
-        String id = UUID.randomUUID().toString();
         MembershipInvitation membershipInvitation = new MembershipInvitation();
         membershipInvitation.setId(id);
         membershipInvitation.setInviteeUserId(inviteeUserId);
@@ -81,12 +116,7 @@ public class MembershipInvitationService {
         membershipInvitation.setIntendedRole(role);
         membershipInvitation.setInviteeEmail(email);
         membershipInvitation.setCreatedBy(invitor.getId());
-        MembershipInvitation savedMembershipInvitation = this.membershipInvitationRepo.save(membershipInvitation);
-        
-        this.eventPublisher.publishEvent(new MembershipInvitationEvent(this, savedMembershipInvitation));
-
-        MembershipInvitationDTO response = new MembershipInvitationDTO(id, email, expiryInstant);
-        return response;
+        return membershipInvitation;
     }
 
 
@@ -94,8 +124,8 @@ public class MembershipInvitationService {
         UserOrgCompositeId searchCompositeId = new UserOrgCompositeId();
         searchCompositeId.setOrgId(organizationId);
         searchCompositeId.setUserId(userId);
-        UserOrg userOrg = this.userOrgRepository.getReferenceById(searchCompositeId);
-        return userOrg;
+        Optional<UserOrg> membershipOpt = this.userOrgRepository.findById(searchCompositeId);
+        return membershipOpt.orElseGet(()-> null);
     }
     
     
@@ -116,7 +146,7 @@ public class MembershipInvitationService {
     public Collection<MembershipInvitationDTO> getUserActiveInvitations(String userId, int page, int pageSize){
         Pageable pageable = PageRequest.of(page, pageSize);
         Collection<MembershipInvitation> result = this.membershipInvitationRepo.findUserActiveInvitations(userId, pageable);
-        return result.stream().map(original -> new MembershipInvitationDTO(original.getId(), original.getInviteeUserId(), original.getExpiresAt())).toList();
+        return result.stream().map(original -> MembershipInvitationDTO.fromEntity(original)).toList();
     }
 
     /**
@@ -129,7 +159,7 @@ public class MembershipInvitationService {
     public Collection<MembershipInvitationDTO> getOrganizationInvitations(String organizationId, int page, int pageSize){
         Pageable pageable = PageRequest.of(page, pageSize);
         Collection<MembershipInvitation> result = this.membershipInvitationRepo.findByOrgId(organizationId, pageable);
-        return result.stream().map(original -> new MembershipInvitationDTO(original.getId(), original.getInviteeUserId(), original.getExpiresAt())).toList();
+        return result.stream().map(original -> MembershipInvitationDTO.fromEntity(original)).toList();
     }
 
     @Transactional

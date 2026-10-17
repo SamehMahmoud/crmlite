@@ -2,42 +2,19 @@ package com.sameh.crm.backend.domains.organization.dto;
 
 import java.time.Instant;
 
-public class MembershipInvitationDTO {
+import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 
-    private String invitationId;
-    private String inviteeEmail;
-    private Instant expirationDate;
+public record MembershipInvitationDTO(
+    String invitationId,
+    String inviteeEmail,
+    Instant expirationDate,
+    String role
+) {
 
-    
-    public MembershipInvitationDTO() {
+    public static MembershipInvitationDTO fromEntity(MembershipInvitation invitation){
+        return new MembershipInvitationDTO(invitation.getId(), invitation.getInviteeEmail()
+        , invitation.getExpiresAt(), invitation.getIntendedRole().name());
     }
-
-    public MembershipInvitationDTO(String invitationId, String inviteeEmail, Instant expirationDate) {
-        this.invitationId = invitationId;
-        this.inviteeEmail = inviteeEmail;
-        this.expirationDate = expirationDate;
-    }
-
-    public String getInvitationId() {
-        return invitationId;
-    }
-    public void setInvitationId(String invitationId) {
-        this.invitationId = invitationId;
-    }
-    public String getInviteeEmail() {
-        return inviteeEmail;
-    }
-    public void setInviteeEmail(String inviteeEmail) {
-        this.inviteeEmail = inviteeEmail;
-    }
-    public Instant getExpirationDate() {
-        return expirationDate;
-    }
-    public void setExpirationDate(Instant expirationDate) {
-        this.expirationDate = expirationDate;
-    }
-
-    
 
 
 }

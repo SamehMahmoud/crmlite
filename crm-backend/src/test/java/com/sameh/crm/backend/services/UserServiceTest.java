@@ -2,9 +2,9 @@ package com.sameh.crm.backend.services;
 
 import com.sameh.crm.backend.domains.auth.dto.RegistrationRequest;
 import com.sameh.crm.backend.domains.auth.dto.RegistrationResponse;
+import com.sameh.crm.backend.domains.auth.entities.User;
 import com.sameh.crm.backend.domains.auth.repos.UserRepository;
 import com.sameh.crm.backend.domains.auth.services.UserService;
-import com.sameh.crm.backend.entities.User;
 import com.sameh.crm.backend.models.RegistrationRequestTest;
 
 import org.junit.jupiter.api.Test;

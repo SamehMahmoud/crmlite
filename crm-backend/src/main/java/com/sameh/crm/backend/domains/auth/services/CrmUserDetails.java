@@ -40,14 +40,14 @@ public class CrmUserDetails implements UserDetails {
     }
 
     
-/* 
+ 
     public CrmUserDetails(String id, String username, String password, boolean enabled) {
         this.id = id;
         this.username = username;
         this.password = password;
         this.enabled = enabled;
     }
-*/
+
 
 
     public CrmUserDetails() {

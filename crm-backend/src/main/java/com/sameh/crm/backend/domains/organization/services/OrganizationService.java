@@ -1,6 +1,7 @@
 package com.sameh.crm.backend.domains.organization.services;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sameh.crm.backend.domains.auth.dto.UserRecord;
 import com.sameh.crm.backend.domains.auth.entities.User;
 import com.sameh.crm.backend.domains.auth.repos.UserRepository;
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
@@ -122,10 +124,14 @@ public class OrganizationService {
                         "Organization not found: " + organizationId
                 ));
     }
+/* 
+    public Collection<UserRecord> getOrganizationMembers(String organizationId, int page, int pageSize){
 
 
+
+    }
     
-
+*/
 
 
 }

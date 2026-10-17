@@ -2,6 +2,7 @@ package com.sameh.crm.backend.domains.organization.repos;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Pageable;
@@ -17,14 +18,14 @@ import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 public interface MembershipInvitationRepo extends JpaRepository<MembershipInvitation, String> {
 
 
-    public Collection<MembershipInvitation> findByUserId(String userId, Pageable pageable);
+    //public Collection<MembershipInvitation> findByUserId(String userId, Pageable pageable);
 
 
-    @Query("SELECT m from MembershipInvitation m WHERE m.userId = :userId AND m.revokedAt IS NULL AND m.expiresAt > CURRENT_TIMESTAMP")
-    public Collection<MembershipInvitation> findUserActiveInvitations(@Param("userId") String userId, Pageable pageable);
+    @Query("SELECT m from MembershipInvitation m WHERE m.inviteeUserId = :inviteeUserId AND m.revokedAt IS NULL AND m.expiresAt > CURRENT_TIMESTAMP")
+    public List<MembershipInvitation> findUserActiveInvitations(@Param("inviteeUserId") String inviteeUserId, Pageable pageable);
 
 
-    public Collection<MembershipInvitation> findByOrgId(String orgId, Pageable pageable);
+    public List<MembershipInvitation> findByOrgId(String orgId, Pageable pageable);
 
     public Optional<MembershipInvitation> findByIdAndInviteeUserId(String id, String inviteeUserId);
 
@@ -44,5 +45,14 @@ public interface MembershipInvitationRepo extends JpaRepository<MembershipInvita
             WHERE i.id = :id AND i.inviteeUserId = :inviteeUserId
             AND i.expiresAt = CURRENT_TIMESTAMP AND i.revokedAt IS NULL
             """)
-    public int acceptInvitationByInvitee(@Param("id") String id, @Param("inviteeUserId") String inviteeUserId, @Param("acceptanceTime") Instant acceptanceTime);    
+    public int acceptInvitationByInvitee(@Param("id") String id, @Param("inviteeUserId") String inviteeUserId, @Param("acceptanceTime") Instant acceptanceTime);
+    
+
+    @Query("""
+            SELECT COUNT(i.id) FROM MembershipInvitation i 
+            WHERE i.inviteeEmail = :inviteeEmail 
+            AND i.orgId = :orgId AND i.expiresAt > CURRENT_TIMESTAMP AND i.revokedAt IS NULL
+        """)
+    public int getValidInvitationsCount(@Param("inviteeEmail")String email, @Param("orgId") String organizationId);
+
 }

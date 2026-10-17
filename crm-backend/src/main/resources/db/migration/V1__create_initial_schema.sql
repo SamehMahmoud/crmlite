@@ -104,9 +104,15 @@ CREATE TABLE MEMBERSHIP_INVITATION(
     invitee_user_id varchar(36) REFERENCES APP_USER(id),
     intended_role varchar(50) NOT NULL,
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
-    created_by varchar(36) NOT NULL
+    created_by varchar(36) NOT NULL,
     created_at timestamptz NOT NULL,
     expires_at timestamptz NOT NULL,
     accepted_at timestamptz,
     revoked_at timestamptz
 );
+
+CREATE INDEX membership_invitation_expiry_idx ON MEMBERSHIP_INVITATION(expires_at);
+CREATE INDEX membership_invitation_revoke_idx ON MEMBERSHIP_INVITATION(revoked_at);
+CREATE INDEX membership_invitation_org_idx ON MEMBERSHIP_INVITATION(org_id);
+CREATE INDEX membership_invitation_email_idx ON MEMBERSHIP_INVITATION(invitee_email);
+

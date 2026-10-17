@@ -46,19 +46,19 @@ public class SecurityConfigs {
     
     @Scope(value = ConfigurableBeanFactory.SCOPE_SINGLETON)
     @Bean(name = "password_rest_token_generator")
-    public TokenGenerator passwordTokenGenerator(@Value (value="${secrets.passwordReset}") String key){
+    public TokenGenerator passwordTokenGenerator(@Value (value="${password.reset.token.secret}") String key){
         return new TokenGenerator(decodeKey(key, "password reset"));
     }
 
     @Scope(value = ConfigurableBeanFactory.SCOPE_SINGLETON)
     @Bean(name = "invitation_token_generator")
-    public TokenGenerator inivitationTokenGenerator(@Value (value="${secrets.invitation}") String key){
+    public TokenGenerator inivitationTokenGenerator(@Value (value="${org.membership.invitation.token.secret}") String key){
         return new TokenGenerator(decodeKey(key, "invitations"));
     }
 
     @Scope(value = ConfigurableBeanFactory.SCOPE_SINGLETON)
     @Bean(name = "verification_mail_token_generator")
-    public TokenGenerator verificationMailTokenGenerator(@Value (value="${secrets.verificationMail}") String key){
+    public TokenGenerator verificationMailTokenGenerator(@Value (value="${email.vierfication.token.secret}") String key){
         return new TokenGenerator(decodeKey(key, "verification mail"));
     }
  

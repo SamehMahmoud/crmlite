@@ -1,60 +1,58 @@
 package com.sameh.crm.backend.domains.organization.controllers;
 
-import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
-import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
-import com.sameh.crm.backend.domains.organization.dto.OrganizationDTO;
-import com.sameh.crm.backend.domains.organization.dto.OrganizationRequest;
-import com.sameh.crm.backend.domains.organization.services.OrganizationService;
-
-import jakarta.validation.Valid;
-
-import java.util.Collection;
 import java.util.List;
-import org.springframework.web.bind.annotation.GetMapping;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
+import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
+import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest;
+import com.sameh.crm.backend.domains.organization.dto.OrganizationDTO;
+import com.sameh.crm.backend.domains.organization.dto.OrganizationRequest;
+import com.sameh.crm.backend.domains.organization.services.MembershipInvitationService;
+import com.sameh.crm.backend.domains.organization.services.OrganizationService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/organizations")
 public class Org {
 
     private final OrganizationService organizationService;
+    private final MembershipInvitationService invitationService;
 
-    public Org(OrganizationService organizationService) {
+    public Org(OrganizationService organizationService, MembershipInvitationService invitationService) {
         this.organizationService = organizationService;
+        this.invitationService = invitationService;
     }
 
     @GetMapping
-    public ResponseEntity<List<OrganizationDTO>> getOrganizationsForCurrentUser() {
-        CrmUserDetails userDetails = (CrmUserDetails) SecurityContextHolder.getContext()
-                .getAuthentication()
-                .getPrincipal();
-
+    public ResponseEntity<List<OrganizationDTO>> getOrganizationsForCurrentUser(@AuthenticationPrincipal CrmUserDetails userDetails) {
         List<OrganizationDTO> organizations = organizationService.getOrganizationsForUser(userDetails);
         return ResponseEntity.ok(organizations);
     }
 
     @PostMapping
     public ResponseEntity<OrganizationDTO> createOrganization(
-            @Valid @RequestBody OrganizationRequest request
-    ) {
-        CrmUserDetails userDetails = (CrmUserDetails) SecurityContextHolder.getContext()
-                .getAuthentication()
-                .getPrincipal();
-
+            @AuthenticationPrincipal CrmUserDetails userDetails,
+            @Valid @RequestBody OrganizationRequest request) {
         OrganizationDTO response = organizationService.createOrganization(request, userDetails);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{organizationId}")
     public ResponseEntity<OrganizationDTO> updateOrganization(
+            @AuthenticationPrincipal CrmUserDetails userDetails,
             @PathVariable String organizationId,
             @Valid @RequestBody OrganizationRequest request
     ) {
@@ -63,15 +61,29 @@ public class Org {
     }
 
     @PutMapping("/{organizationId}/enable")
-    public ResponseEntity<OrganizationDTO> enableOrganization(@PathVariable String organizationId) {
+    public ResponseEntity<OrganizationDTO> enableOrganization(
+        @AuthenticationPrincipal CrmUserDetails userDetails,
+        @PathVariable String organizationId) {
+
         return ResponseEntity.ok(organizationService.enableOrganization(organizationId));
     }
 
     @PutMapping("/{organizationId}/disable")
-    public ResponseEntity<OrganizationDTO> disableOrganization(@PathVariable String organizationId) {
+    public ResponseEntity<OrganizationDTO> disableOrganization(
+        @AuthenticationPrincipal CrmUserDetails userDetails,
+        @PathVariable String organizationId) {
+
         return ResponseEntity.ok(organizationService.disableOrganization(organizationId));
     }
 
+    @PostMapping("/{organizationId}/invitations")
+    public ResponseEntity<MembershipInvitationDTO> invite(
+        @AuthenticationPrincipal CrmUserDetails userDetails,
+        @Valid @RequestBody MembershipInvitationRequest request,
+        @PathVariable("organizationId") String organizationId){
+            MembershipInvitationDTO response = this.invitationService.processInvitationRequest(userDetails, organizationId, request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        }
 
+    }
 
-}
