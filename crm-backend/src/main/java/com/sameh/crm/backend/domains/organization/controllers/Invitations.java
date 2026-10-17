@@ -1,20 +1,16 @@
 package com.sameh.crm.backend.domains.organization.controllers;
 
 import java.util.Collection;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
-import com.sameh.crm.backend.domains.organization.dto.InvitationAcceptanceResponse;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.services.MembershipInvitationService;
 
@@ -38,14 +34,13 @@ public class Invitations {
         return ResponseEntity.ok(results);
     }
 
-    @PostMapping("/{invitationId}") 
-    public ResponseEntity<InvitationAcceptanceResponse> acceptInvitation(@PathVariable("invitationId") String invitationId){
+    @PostMapping("/{invitationId}/accept")
+    public ResponseEntity<MembershipInvitationDTO> acceptInvitation(@PathVariable("invitationId") String invitationId){
         CrmUserDetails userDetails = (CrmUserDetails)SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        InvitationAcceptanceResponse response = this.membershipInvitationService.acceptInivationByInvitee(userDetails, invitationId);
+        MembershipInvitationDTO response = this.membershipInvitationService.acceptInivationByInvitee(userDetails, invitationId);
         return ResponseEntity.ok(response);
     }
 
-    
 
 
 }

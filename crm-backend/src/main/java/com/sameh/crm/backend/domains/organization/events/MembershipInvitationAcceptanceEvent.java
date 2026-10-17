@@ -2,19 +2,19 @@ package com.sameh.crm.backend.domains.organization.events;
 
 import org.springframework.context.ApplicationEvent;
 
-import com.sameh.crm.backend.domains.organization.dto.InvitationAcceptanceResponse;
+import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 
 public class MembershipInvitationAcceptanceEvent extends ApplicationEvent{
 
-    private InvitationAcceptanceResponse response;
+    private MembershipInvitation invitation;
 
-    public MembershipInvitationAcceptanceEvent(Object source, InvitationAcceptanceResponse response ) {
+    public MembershipInvitationAcceptanceEvent(Object source, MembershipInvitation invitation ) {
         super(source);
-        this.response = response;
+        this.invitation = invitation;
     }
 
-    public InvitationAcceptanceResponse getResponse() {
-        return response;
+    public MembershipInvitation getMembershipInvitation() {
+        return invitation;
     }
 
 }

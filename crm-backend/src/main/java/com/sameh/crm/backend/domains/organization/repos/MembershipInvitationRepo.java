@@ -43,7 +43,8 @@ public interface MembershipInvitationRepo extends JpaRepository<MembershipInvita
     @Query("""
             UPDATE MembershipInvitation i SET i.acceptedAt = :acceptanceTime
             WHERE i.id = :id AND i.inviteeUserId = :inviteeUserId
-            AND i.expiresAt = CURRENT_TIMESTAMP AND i.revokedAt IS NULL
+            AND i.expiresAt > CURRENT_TIMESTAMP AND i.revokedAt IS NULL
+            AND i.acceptedAt IS NULL
             """)
     public int acceptInvitationByInvitee(@Param("id") String id, @Param("inviteeUserId") String inviteeUserId, @Param("acceptanceTime") Instant acceptanceTime);
     

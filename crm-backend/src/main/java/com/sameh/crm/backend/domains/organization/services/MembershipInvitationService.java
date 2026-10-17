@@ -17,7 +17,6 @@ import com.sameh.crm.backend.domains.auth.repos.UserRepository;
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest.InviteeRefernceType;
-import com.sameh.crm.backend.domains.organization.dto.InvitationAcceptanceResponse;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 import com.sameh.crm.backend.domains.organization.entities.Organization;
@@ -32,7 +31,7 @@ import com.sameh.crm.backend.domains.organization.repos.UserOrgRepository;
 
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
-import lombok.val;
+
 
 @Service
 public class MembershipInvitationService {
@@ -163,7 +162,7 @@ public class MembershipInvitationService {
     }
 
     @Transactional
-    public InvitationAcceptanceResponse acceptInivationByInvitee(CrmUserDetails user, String invitationId){
+    public MembershipInvitationDTO acceptInivationByInvitee(CrmUserDetails user, String invitationId){
 
         String inviteeUserId = user.getId();
 
@@ -171,12 +170,17 @@ public class MembershipInvitationService {
 
         MembershipInvitation invitation = invitationOptional.orElseThrow(()->new EntityNotFoundException("Invitation not found !"));
 
+        if(invitation.getAcceptedAt() != null)
+            throw new EntityExistsException("Invitation already accepted at : " + invitation.getAcceptedAt().toString());
+
         Instant acceptanceTimeInstant = Instant.now();
 
-        int updateCount = this.membershipInvitationRepo.acceptInvitationByInvitee(user.getId(), invitationId, acceptanceTimeInstant);
+        int updateCount = this.membershipInvitationRepo.acceptInvitationByInvitee(invitationId, user.getId(), acceptanceTimeInstant);
 
         if(updateCount == 0)
             throw new EntityNotFoundException("Invalid or missing Invitation");
+
+        invitation.setAcceptedAt(acceptanceTimeInstant); // sync
 
         String organizationId = invitation.getOrgId();
 
@@ -199,9 +203,9 @@ public class MembershipInvitationService {
         
         this.userOrgRepository.save(membership);
 
-        InvitationAcceptanceResponse response = new InvitationAcceptanceResponse(invitation.getId(), invitation.getOrgId(), invitation.getIntendedRole().name(), "SUCCESS");
+        MembershipInvitationDTO response = MembershipInvitationDTO.fromEntity(invitation);
 
-        this.eventPublisher.publishEvent(new MembershipInvitationAcceptanceEvent(this, response));
+        this.eventPublisher.publishEvent(new MembershipInvitationAcceptanceEvent(this, invitation));
     
         return response;
     }
