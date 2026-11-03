@@ -6,6 +6,9 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,14 +17,18 @@ import com.sameh.crm.backend.domains.auth.entities.User;
 import com.sameh.crm.backend.domains.auth.repos.UserRepository;
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationDTO;
+import com.sameh.crm.backend.domains.organization.dto.OrganizationMember;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationRequest;
 import com.sameh.crm.backend.domains.organization.entities.Organization;
 import com.sameh.crm.backend.domains.organization.entities.Organization.OrgStatus;
+import com.sameh.crm.backend.domains.organization.events.OrganizationCreatedEvent;
+import com.sameh.crm.backend.domains.organization.events.OrganizationUpdatedEvent;
+import com.sameh.crm.backend.domains.organization.events.OrganizationDeactivatedEvent;
+import com.sameh.crm.backend.domains.organization.events.OrganizationActivatedEvent;
 import com.sameh.crm.backend.domains.organization.entities.UserOrg;
-import com.sameh.crm.backend.domains.organization.repos.MembershipInvitationRepo;
 import com.sameh.crm.backend.domains.organization.repos.OrganizationRepository;
 import com.sameh.crm.backend.domains.organization.repos.UserOrgRepository;
-import com.sameh.crm.backend.domains.organization.utilz.InvitationTokenizer;
+
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -31,12 +38,9 @@ public class OrganizationService {
     private final OrganizationRepository organizationRepository;
     private final UserRepository userRepository;
     private final UserOrgRepository userOrgRepository;
+
     
 
-
-
-    @Autowired
-    private InvitationTokenizer tokenizer;
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
@@ -75,11 +79,14 @@ public class OrganizationService {
         );
         userOrgRepository.save(ownerMembership);
 
+        this.eventPublisher.publishEvent(new OrganizationCreatedEvent(this, new OrganizationDTO(savedOrganization)));
+
         return new OrganizationDTO(savedOrganization);
     }
 
+    @PreAuthorize("@organizationAuthorization.isOwner(#p0)")
     @Transactional
-    public OrganizationDTO updateOrganization(String organizationId, OrganizationRequest request) {
+    public OrganizationDTO updateOrganization(String organizationId, OrganizationRequest request, CrmUserDetails actor) {
         Organization organization = organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Organization not found: " + organizationId
@@ -93,23 +100,32 @@ public class OrganizationService {
         organization.setAddress(request.getAddress());
         organization.setCountry(request.getCountry());
 
-        return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+        OrganizationDTO updatedOrganization = new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+        eventPublisher.publishEvent(new OrganizationUpdatedEvent(this, updatedOrganization, actor));
+        return updatedOrganization;
     }
 
+    @PreAuthorize("@organizationAuthorization.isOwner(#p0)")
     @Transactional
-    public OrganizationDTO enableOrganization(String organizationId) {
+    public OrganizationDTO enableOrganization(String organizationId, CrmUserDetails actor) {
         Organization organization = findOrganization(organizationId);
         organization.setStatus(OrgStatus.ACTIVE);
-        return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+        OrganizationDTO activatedOrganization = new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+        eventPublisher.publishEvent(new OrganizationActivatedEvent(this, activatedOrganization, actor));
+        return activatedOrganization;
     }
 
+    @PreAuthorize("@organizationAuthorization.isOwner(#p0)")
     @Transactional
-    public OrganizationDTO disableOrganization(String organizationId) {
+    public OrganizationDTO disableOrganization(String organizationId, CrmUserDetails actor) {
         Organization organization = findOrganization(organizationId);
         organization.setStatus(OrgStatus.INACTIVE);
-        return new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+        OrganizationDTO deactivatedOrganization = new OrganizationDTO(organizationRepository.saveAndFlush(organization));
+        eventPublisher.publishEvent(new OrganizationDeactivatedEvent(this, deactivatedOrganization, actor));
+        return deactivatedOrganization;
     }
 
+    
     @Transactional(readOnly = true)
     public List<OrganizationDTO> getOrganizationsForUser(CrmUserDetails userDetails) {
         return userOrgRepository.findAllByUser_Id(userDetails.getId()).stream()
@@ -124,14 +140,30 @@ public class OrganizationService {
                         "Organization not found: " + organizationId
                 ));
     }
-/* 
-    public Collection<UserRecord> getOrganizationMembers(String organizationId, int page, int pageSize){
 
 
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
+    @Transactional
+    public void removeMember(String organizationId, String memberUserId){
+
+        int deleteCount = this.userOrgRepository.deleteMembershipIfNotHasRole(organizationId, memberUserId, UserOrg.UserRole.OWNER);
+
+        if(deleteCount == 0)
+            throw new EntityNotFoundException("Invalid organization membership");
+
+    }
+
+    
+
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
+    public Collection<OrganizationMember> getOrganizationMembers(String organizationId, int page, int pageSize){
+
+        Pageable pageable = PageRequest.of(page, pageSize);
+
+        return this.userOrgRepository.getOrganizationMembers(organizationId, pageable);
 
     }
     
-*/
 
 
 }

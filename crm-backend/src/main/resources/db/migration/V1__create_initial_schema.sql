@@ -116,3 +116,18 @@ CREATE INDEX membership_invitation_revoke_idx ON MEMBERSHIP_INVITATION(revoked_a
 CREATE INDEX membership_invitation_org_idx ON MEMBERSHIP_INVITATION(org_id);
 CREATE INDEX membership_invitation_email_idx ON MEMBERSHIP_INVITATION(invitee_email);
 
+CREATE TABLE AUDIT_LOG(
+    id varchar(36) PRIMARY KEY,
+    org_id varchar(36) ,
+    actor_user_id varchar(36),
+    action varchar(100) NOT NULL,
+    resource_type varchar(100) NOT NULL,
+    resource_id varchar(36),
+    occurred_at timestamptz NOT NULL,
+    details JSONB,
+    description TEXT
+);
+
+CREATE INDEX audit_org_id_occured_at_idx ON AUDIT_LOG(org_id, occurred_at DESC);
+CREATE INDEX audit_org_user_idx ON AUDIT_LOG(org_id, actor_user_id, occurred_at DESC);
+CREATE INDEX audit_resource_idx ON AUDIT_LOG(resource_type, resource_id);

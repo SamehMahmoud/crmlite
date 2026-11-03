@@ -24,8 +24,6 @@ public class CrmUserDetails implements UserDetails {
     private String phone;
     private Instant createdAt;
 
-
-    private User wrappedUserEntity;
     
 
     public CrmUserDetails(User userEntity) {

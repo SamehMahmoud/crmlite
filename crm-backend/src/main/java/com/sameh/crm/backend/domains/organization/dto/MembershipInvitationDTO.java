@@ -7,6 +7,7 @@ import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 public record MembershipInvitationDTO(
     String invitationId,
     String inviteeEmail,
+    Instant createdAt,
     Instant expirationDate,
     String role,
     String status
@@ -16,8 +17,13 @@ public record MembershipInvitationDTO(
 
         String status = getStatus(invitation);
         
-        return new MembershipInvitationDTO(invitation.getId(), invitation.getInviteeEmail()
-        , invitation.getExpiresAt(), invitation.getIntendedRole().name(), status);
+        return new MembershipInvitationDTO( invitation.getId(),
+                                            invitation.getInviteeEmail(),
+                                            invitation.getCreatedAt(), 
+                                            invitation.getExpiresAt(), 
+                                            invitation.getIntendedRole().name(), 
+                                            status
+        );
     }
 
     private static String getStatus(MembershipInvitation invitation){

@@ -3,8 +3,10 @@ package com.sameh.crm.backend.domains.organization.controllers;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +19,7 @@ import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationDTO;
+import com.sameh.crm.backend.domains.organization.dto.OrganizationMember;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationRequest;
 import com.sameh.crm.backend.domains.organization.services.MembershipInvitationService;
 import com.sameh.crm.backend.domains.organization.services.OrganizationService;
@@ -54,7 +57,7 @@ public class Org {
             @PathVariable String organizationId,
             @Valid @RequestBody OrganizationRequest request
     ) {
-        OrganizationDTO response = organizationService.updateOrganization(organizationId, request);
+        OrganizationDTO response = organizationService.updateOrganization(organizationId, request, userDetails);
         return ResponseEntity.ok(response);
     }
 
@@ -63,7 +66,7 @@ public class Org {
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable String organizationId) {
 
-        return ResponseEntity.ok(organizationService.enableOrganization(organizationId));
+        return ResponseEntity.ok(organizationService.enableOrganization(organizationId, userDetails));
     }
 
     @PutMapping("/{organizationId}/disable")
@@ -71,7 +74,7 @@ public class Org {
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable String organizationId) {
 
-        return ResponseEntity.ok(organizationService.disableOrganization(organizationId));
+        return ResponseEntity.ok(organizationService.disableOrganization(organizationId, userDetails));
     }
 
     @PostMapping("/{organizationId}/invitations")
@@ -79,7 +82,7 @@ public class Org {
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @Valid @RequestBody MembershipInvitationRequest request,
         @PathVariable("organizationId") String organizationId){
-            MembershipInvitationDTO response = this.invitationService.processInvitationRequest(userDetails, organizationId, request);
+            MembershipInvitationDTO response = this.invitationService.inviteUser(userDetails, organizationId, request);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -93,6 +96,31 @@ public class Org {
 
         return ResponseEntity.ok(this.invitationService.getOrganizationInvitations(orgId, page, pageSize));
 
+    }
+
+    @DeleteMapping("/{organizationId}/members/{memberId}")
+    public ResponseEntity<?> removeMembership(
+        @AuthenticationPrincipal CrmUserDetails userDetails,
+        @PathVariable("organizationId") String organizationId,
+        @PathVariable("memberId") String memberUserId){
+
+        this.organizationService.removeMember(organizationId, memberUserId);
+
+        return ResponseEntity.status(HttpStatusCode.valueOf(204)).build();
+
+    }
+
+    @GetMapping("/{organizationId}/members")
+    public ResponseEntity<Collection<OrganizationMember>> getMemebers(
+        @AuthenticationPrincipal CrmUserDetails userDetails,
+        @PathVariable("organizationId") String organizationId,
+        @RequestParam(name="page",defaultValue = "0") int page,
+        @RequestParam (name="pageSize", defaultValue = "10") int pageSize){
+        
+        
+        Collection<OrganizationMember> members = this.organizationService.getOrganizationMembers(organizationId, page, pageSize);
+        
+        return ResponseEntity.ok(members);
     }
 
 }

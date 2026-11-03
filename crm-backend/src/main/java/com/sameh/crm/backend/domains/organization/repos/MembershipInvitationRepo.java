@@ -21,7 +21,7 @@ public interface MembershipInvitationRepo extends JpaRepository<MembershipInvita
     //public Collection<MembershipInvitation> findByUserId(String userId, Pageable pageable);
 
 
-    @Query("SELECT m from MembershipInvitation m WHERE m.inviteeUserId = :inviteeUserId AND m.revokedAt IS NULL AND m.expiresAt > CURRENT_TIMESTAMP")
+    @Query("SELECT m from MembershipInvitation m WHERE m.inviteeUserId = :inviteeUserId AND m.revokedAt IS NULL AND m.expiresAt > CURRENT_TIMESTAMP AND acceptedAt IS NULL")
     public List<MembershipInvitation> findUserActiveInvitations(@Param("inviteeUserId") String inviteeUserId, Pageable pageable);
 
 
@@ -52,7 +52,7 @@ public interface MembershipInvitationRepo extends JpaRepository<MembershipInvita
     @Query("""
             SELECT COUNT(i.id) FROM MembershipInvitation i 
             WHERE i.inviteeEmail = :inviteeEmail 
-            AND i.orgId = :orgId AND i.expiresAt > CURRENT_TIMESTAMP AND i.revokedAt IS NULL
+            AND i.orgId = :orgId AND i.expiresAt > CURRENT_TIMESTAMP AND i.revokedAt IS NULL AND i.acceptedAt IS NULL
         """)
     public int getValidInvitationsCount(@Param("inviteeEmail")String email, @Param("orgId") String organizationId);
 

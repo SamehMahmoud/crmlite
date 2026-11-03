@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.sameh.crm.backend.domains.auth.entities.User;
@@ -56,8 +57,9 @@ public class MembershipInvitationService {
         this.organizationRepository = organizationRepository;
     }
 
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     @Transactional(label = "membership_invitation_creation")
-    public MembershipInvitationDTO processInvitationRequest(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request){
+    public MembershipInvitationDTO inviteUser(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request){
         
         Organization organization = findOrganization(organizationId);
         UserOrg.UserRole role = UserRole.valueOf(request.getIntendedRole().toUpperCase());
@@ -102,6 +104,7 @@ public class MembershipInvitationService {
     }
 
 
+    
     private MembershipInvitation createMembershipInvitation(CrmUserDetails invitor, String organizationId, String email, String inviteeUserId, UserOrg.UserRole role) {
         String id = UUID.randomUUID().toString();
         Instant currentInstant = Instant.now();
