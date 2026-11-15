@@ -16,8 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
-import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
+import com.sameh.crm.backend.domains.organization.dto.UserMembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest;
+import com.sameh.crm.backend.domains.organization.dto.OrgMembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationDTO;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationMember;
 import com.sameh.crm.backend.domains.organization.dto.OrganizationRequest;
@@ -78,17 +79,18 @@ public class Org {
     }
 
     @PostMapping("/{organizationId}/invitations")
-    public ResponseEntity<MembershipInvitationDTO> invite(
+    public ResponseEntity<OrgMembershipInvitationDTO> invite(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @Valid @RequestBody MembershipInvitationRequest request,
         @PathVariable("organizationId") String organizationId){
-            MembershipInvitationDTO response = this.invitationService.inviteUser(userDetails, organizationId, request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        
+        OrgMembershipInvitationDTO response = this.invitationService.inviteUser(userDetails, organizationId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
 
     @GetMapping("/{organizationId}/invitations")
-    public ResponseEntity<Collection<MembershipInvitationDTO>> getOrgInvitations(
+    public ResponseEntity<Collection<OrgMembershipInvitationDTO>> getOrgInvitations(
         @AuthenticationPrincipal CrmUserDetails userDetails, 
         @PathVariable("organizationId") String orgId,
         @RequestParam(name="page", defaultValue = "0") int page,

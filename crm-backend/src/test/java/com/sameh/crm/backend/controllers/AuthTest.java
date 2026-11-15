@@ -4,8 +4,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -50,10 +50,11 @@ public class AuthTest {
 
         mockMvc.perform(
          post("/auth/login").contentType("application/json").content(jsonResponse))
-        .andExpect(status().isOk())
-        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-        .andExpect(jsonPath("$.accessToken").value("access-token-000"))
-        .andExpect(jsonPath("$.refreshToken").value("refresh-token-000"));
+        .andExpect(status().isNoContent())
+        .andExpect(header().string("Set-Cookie", containsString("crm_access_token=access-token-000")))
+        .andExpect(header().stringValues("Set-Cookie", org.hamcrest.Matchers.hasItem(containsString("crm_refresh_token=refresh-token-000"))))
+        .andExpect(header().string("Set-Cookie", containsString("HttpOnly")))
+        .andExpect(header().string("Set-Cookie", containsString("SameSite=Strict")));
 
         verify(authenticationService).authenticate(any(AuthenticationRequest.class));
     }

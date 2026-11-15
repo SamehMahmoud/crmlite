@@ -1,6 +1,7 @@
 package com.sameh.crm.backend.common;
 
 import java.util.Base64;
+import java.util.List;
 
 
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 
 @EnableMethodSecurity
@@ -23,7 +30,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfigs {
 
 
-    
     @Bean
     public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder();
@@ -32,11 +38,46 @@ public class SecurityConfigs {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity security, JwtAuthFilter authFilter){
         security.authorizeHttpRequests(
-                auth-> auth.requestMatchers("/users", "/auth/login","/auth/refresh").permitAll().anyRequest().authenticated()
+                auth-> auth.requestMatchers("/users", "/auth/login", "/auth/refresh", "/auth/csrf").permitAll().anyRequest().authenticated()
         );
+        security.cors(cors -> {});
         security.addFilterBefore(authFilter, UsernamePasswordAuthenticationFilter.class);
-        security.csrf(csrf-> csrf.disable());
+        
+        
+        
+        CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokens.setCookiePath("/");
+        csrfTokens.setCookieCustomizer(
+            customizer-> {
+                customizer.secure(false);
+                //customizer.domain("crmlite");
+                customizer.sameSite("Lax");
+        });
+        
+        security.csrf(csrf -> csrf
+                .csrfTokenRepository(csrfTokens)
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()));        
+        
+
+        security.addFilterBefore(new CsrfDebugFilter(csrfTokens), CsrfFilter.class);        
+    
         return security.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origin:http://app.crmlite.test:5173}") String allowedOrigin) {
+        
+        CorsConfiguration configuration = new CorsConfiguration();
+        
+        configuration.setAllowedOrigins(List.of(allowedOrigin));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-Requested-With", "x-xsrf-token", "x-csrf-token"));
+        configuration.setAllowCredentials(true);
+        
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     @Bean

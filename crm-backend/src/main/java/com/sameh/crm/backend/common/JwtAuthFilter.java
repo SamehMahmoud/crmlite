@@ -18,6 +18,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Cookie;
 
 @Component 
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -35,16 +36,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String authHeaderValue = request.getHeader(HttpHeaders.AUTHORIZATION);
+        String token = authHeaderValue != null && authHeaderValue.startsWith("Bearer ")
+                ? authHeaderValue.substring(7).trim()
+                : cookieValue(request, "crm_access_token");
 
-        if(authHeaderValue == null || !authHeaderValue.startsWith("Bearer ")){
+        if(token == null || token.isBlank()){
 
             filterChain.doFilter(request, response);
 
             return;
 
         }
-
-        String token = authHeaderValue.substring(7).trim();
 
         try{
 
@@ -63,6 +65,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
 
+    }
+
+    private String cookieValue(HttpServletRequest request, String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) return null;
+        for (Cookie cookie : cookies) if (name.equals(cookie.getName())) return cookie.getValue();
+        return null;
     }
 
 }

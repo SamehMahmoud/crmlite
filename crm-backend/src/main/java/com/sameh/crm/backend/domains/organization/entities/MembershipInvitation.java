@@ -7,11 +7,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "MEMBERSHIP_INVITATION")
 public class MembershipInvitation {
+
+    public static  enum InvitationStatus{
+        PENDING, ACCEPTED, REVOKED, REJECTED, EXPIRED
+    }
 
     @Id
     @Column(name = "id", nullable = false, length = 36)
@@ -39,12 +44,20 @@ public class MembershipInvitation {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    @Column(name = "accepted_at")
-    private Instant acceptedAt;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private InvitationStatus status;
 
-    @Column(name = "revoked_at")
-    private Instant revokedAt;
+    /* 
+        @Column(name = "accepted_at")
+        private Instant acceptedAt;
 
+        @Column(name = "rejected_at")
+        private Instant rejectedAt;
+
+        @Column(name = "revoked_at")
+        private Instant revokedAt;
+    */
     public MembershipInvitation() {
     }
 
@@ -112,7 +125,23 @@ public class MembershipInvitation {
         this.expiresAt = expiresAt;
     }
 
-    public Instant getAcceptedAt() {
+    public void setStatus(InvitationStatus status) {
+        this.status = status;
+    }
+
+    public InvitationStatus getStatus() {
+        return status;
+    }
+
+    @PrePersist
+    protected void init(){
+        if(this.status == null)
+            this.status = InvitationStatus.PENDING;
+        if(this.createdAt == null)
+            this.createdAt = Instant.now();
+    }
+
+/*     public Instant getAcceptedAt() {
         return acceptedAt;
     }
 
@@ -128,12 +157,20 @@ public class MembershipInvitation {
         this.revokedAt = revokedAt;
     }
 
+    public Instant getRejectedAt() {
+        return rejectedAt;
+    } 
+
+    public void setRejectedAt(Instant rejectedAt) {
+        this.rejectedAt = rejectedAt;
+    }
+*/
 
     @Override
     public String toString() {
         return "MembershipInvitation [id=" + id + ", inviteeEmail=" + inviteeEmail + ", inviteeUserId=" + inviteeUserId
                 + ", intendedRole=" + intendedRole + ", orgId=" + orgId + ", createdBy=" + createdBy + ", createdAt="
-                + createdAt + ", expiresAt=" + expiresAt + ", acceptedAt=" + acceptedAt + ", revokedAt=" + revokedAt+ "]";
+                + createdAt + ", expiresAt=" + expiresAt + "]";
     }
 
     

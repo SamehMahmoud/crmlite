@@ -13,8 +13,11 @@ spring:
       timeout: ${REDIS_COMMAND_TIMEOUT:500ms}
 server:
   servlet:
-    context-path: /api/v1
-
+    context-path: /api/v1  
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.web.csrf: TRACE
 
 jpa:
   hibernate:

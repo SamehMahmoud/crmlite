@@ -1,7 +1,6 @@
 package com.sameh.crm.backend.domains.organization.repos;
 
-import java.time.Instant;
-import java.util.Collection;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -12,47 +11,99 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.sameh.crm.backend.domains.organization.dto.OrgMembershipInvitationDTO;
+import com.sameh.crm.backend.domains.organization.dto.UserMembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 
 @Repository 
 public interface MembershipInvitationRepo extends JpaRepository<MembershipInvitation, String> {
 
 
-    //public Collection<MembershipInvitation> findByUserId(String userId, Pageable pageable);
+        @Query("""
+                SELECT new com.sameh.crm.backend.domains.organization.dto.UserMembershipInvitationDTO(
+                m.id,
+                m.intendedRole,
+                m.createdAt,
+                m.expiresAt,
+                u.id,
+                u.username,
+                o.id,
+                o.name
+                ) 
+                FROM MembershipInvitation m
+                JOIN User u ON u.id = m.createdBy
+                JOIN Organization o ON o.id = m.orgId
+                WHERE 
+                (m.inviteeUserId = :inviteeUserId
+                OR
+                m.inviteeEmail = :inviteeEmail)
+                AND m.expiresAt > CURRENT_TIMESTAMP 
+                AND m.status = 'PENDING'
+        """)
+        public List<UserMembershipInvitationDTO> findUserActiveInvitations(@Param("inviteeUserId") String inviteeUserId, @Param ("inviteeEmail") String email, Pageable pageable);
 
 
-    @Query("SELECT m from MembershipInvitation m WHERE m.inviteeUserId = :inviteeUserId AND m.revokedAt IS NULL AND m.expiresAt > CURRENT_TIMESTAMP AND acceptedAt IS NULL")
-    public List<MembershipInvitation> findUserActiveInvitations(@Param("inviteeUserId") String inviteeUserId, Pageable pageable);
-
-
-    public List<MembershipInvitation> findByOrgId(String orgId, Pageable pageable);
+        @Query("""
+                SELECT new com.sameh.crm.backend.domains.organization.dto.OrgMembershipInvitationDTO(
+                        m.id,
+                        m.inviteeEmail,
+                        iu.id,
+                        iu.username,
+                        m.intendedRole,
+                        u.id,
+                        u.username,                        
+                        m.createdAt,
+                        m.expiresAt,
+                        m.status
+                ) 
+                FROM MembershipInvitation m
+                JOIN User u ON u.id = m.createdBy
+                JOIN Organization o ON o.id = m.orgId
+                LEFT JOIN User iu ON iu.id = m.inviteeUserId
+                WHERE 
+                m.orgId = :orgId
+        """)
+    public List<OrgMembershipInvitationDTO> findByOrgId(@Param("orgId")String orgId, Pageable pageable);
 
     public Optional<MembershipInvitation> findByIdAndInviteeUserId(String id, String inviteeUserId);
 
     @Query("""
             SELECT i
             FROM MembershipInvitation i
-            WHERE i.id = :id
-            AND i.inviteeUserId = :inviteeUserId
-            AND i.revokedAt IS NULL
-            AND i.expiresAt > CURRENT_TIMESTAMP
+            WHERE 
+                i.inviteeUserId = :inviteeUserId 
+                OR i.inviteeEmail = :inviteeEmail
+                AND i.expiresAt > CURRENT_TIMESTAMP
+                AND status = 'PENDING'
             """)
-    public Optional<MembershipInvitation> findActiveInviteeInvitation(@Param("id") String id, @Param("inviteeUserId") String inviteeUserId);
+    public Optional<MembershipInvitation> findActiveInviteeInvitation(
+                @Param("inviteeUserId") String inviteeUserId,
+                @Param("inviteeEmail")String orInviteeEmail);
 
     @Modifying
     @Query("""
-            UPDATE MembershipInvitation i SET i.acceptedAt = :acceptanceTime
-            WHERE i.id = :id AND i.inviteeUserId = :inviteeUserId
-            AND i.expiresAt > CURRENT_TIMESTAMP AND i.revokedAt IS NULL
-            AND i.acceptedAt IS NULL
+            UPDATE MembershipInvitation i 
+                SET i.status = 'ACCEPTED'
+            WHERE 
+                i.id = :id 
+                AND i.inviteeEmail = :inviteeEmail
+                AND i.expiresAt > CURRENT_TIMESTAMP 
+                AND i.status = 'PENDING'
             """)
-    public int acceptInvitationByInvitee(@Param("id") String id, @Param("inviteeUserId") String inviteeUserId, @Param("acceptanceTime") Instant acceptanceTime);
+    public int acceptInvitationByInvitee(
+                @Param("id") String id, 
+                @Param("inviteeEmail") String inviteeUserId
+        );
     
 
     @Query("""
-            SELECT COUNT(i.id) FROM MembershipInvitation i 
-            WHERE i.inviteeEmail = :inviteeEmail 
-            AND i.orgId = :orgId AND i.expiresAt > CURRENT_TIMESTAMP AND i.revokedAt IS NULL AND i.acceptedAt IS NULL
+            SELECT COUNT(i.id) 
+            FROM MembershipInvitation i 
+            WHERE 
+                i.inviteeEmail = :inviteeEmail 
+                AND i.orgId = :orgId 
+                AND i.expiresAt > CURRENT_TIMESTAMP
+                AND i.status = 'PENDING'
         """)
     public int getValidInvitationsCount(@Param("inviteeEmail")String email, @Param("orgId") String organizationId);
 

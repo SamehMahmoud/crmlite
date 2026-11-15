@@ -18,12 +18,14 @@ import com.sameh.crm.backend.domains.auth.repos.UserRepository;
 import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest;
 import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationRequest.InviteeRefernceType;
-import com.sameh.crm.backend.domains.organization.dto.MembershipInvitationDTO;
+import com.sameh.crm.backend.domains.organization.dto.OrgMembershipInvitationDTO;
+import com.sameh.crm.backend.domains.organization.dto.UserMembershipInvitationDTO;
 import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation;
 import com.sameh.crm.backend.domains.organization.entities.Organization;
 import com.sameh.crm.backend.domains.organization.entities.UserOrg;
 import com.sameh.crm.backend.domains.organization.entities.UserOrg.UserRole;
 import com.sameh.crm.backend.domains.organization.entities.UserOrgCompositeId;
+import com.sameh.crm.backend.domains.organization.entities.MembershipInvitation.InvitationStatus;
 import com.sameh.crm.backend.domains.organization.events.MembershipInvitationAcceptanceEvent;
 import com.sameh.crm.backend.domains.organization.events.MembershipInvitationEvent;
 import com.sameh.crm.backend.domains.organization.repos.MembershipInvitationRepo;
@@ -59,7 +61,7 @@ public class MembershipInvitationService {
 
     @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     @Transactional(label = "membership_invitation_creation")
-    public MembershipInvitationDTO inviteUser(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request){
+    public OrgMembershipInvitationDTO inviteUser(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request){
         
         Organization organization = findOrganization(organizationId);
         UserOrg.UserRole role = UserRole.valueOf(request.getIntendedRole().toUpperCase());
@@ -99,7 +101,7 @@ public class MembershipInvitationService {
         // Publish the event to send mail
         this.eventPublisher.publishEvent(new MembershipInvitationEvent(this, savedMembershipInvitation));
 
-        MembershipInvitationDTO response = MembershipInvitationDTO.fromEntity(savedMembershipInvitation);
+        OrgMembershipInvitationDTO response = OrgMembershipInvitationDTO.fromEntity(savedMembershipInvitation, inviteeUser, invitor);
         return response;
     }
 
@@ -116,7 +118,7 @@ public class MembershipInvitationService {
         membershipInvitation.setCreatedAt(currentInstant);
         membershipInvitation.setExpiresAt(expiryInstant);
         membershipInvitation.setIntendedRole(role);
-        membershipInvitation.setInviteeEmail(email);
+        membershipInvitation.setInviteeEmail(email.toLowerCase());
         membershipInvitation.setCreatedBy(invitor.getId());
         return membershipInvitation;
     }
@@ -145,10 +147,11 @@ public class MembershipInvitationService {
      * @param pageSize
      * @return
      */
-    public Collection<MembershipInvitationDTO> getUserActiveInvitations(String userId, int page, int pageSize){
+    public Collection<UserMembershipInvitationDTO> getUserActiveInvitations(CrmUserDetails userDetails, int page, int pageSize){
         Pageable pageable = PageRequest.of(page, pageSize);
-        Collection<MembershipInvitation> result = this.membershipInvitationRepo.findUserActiveInvitations(userId, pageable);
-        return result.stream().map(original -> MembershipInvitationDTO.fromEntity(original)).toList();
+        Collection<UserMembershipInvitationDTO> result = this.membershipInvitationRepo.findUserActiveInvitations(userDetails.getId(), userDetails.getEmail(), pageable);
+        //return result.stream().map(original -> MembershipInvitationDTO.fromEntity(original, findOrganization(original.getOrgId()))).toList();
+        return result;
     }
 
     /**
@@ -158,14 +161,16 @@ public class MembershipInvitationService {
      * @param pageSize
      * @return
      */
-    public Collection<MembershipInvitationDTO> getOrganizationInvitations(String organizationId, int page, int pageSize){
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
+    public Collection<OrgMembershipInvitationDTO> getOrganizationInvitations(String organizationId, int page, int pageSize){
         Pageable pageable = PageRequest.of(page, pageSize);
-        Collection<MembershipInvitation> result = this.membershipInvitationRepo.findByOrgId(organizationId, pageable);
-        return result.stream().map(original -> MembershipInvitationDTO.fromEntity(original)).toList();
+        Collection<OrgMembershipInvitationDTO> result = this.membershipInvitationRepo.findByOrgId(organizationId, pageable);
+        //Organization organization = findOrganization(organizationId);
+        return result;
     }
 
     @Transactional
-    public MembershipInvitationDTO acceptInivationByInvitee(CrmUserDetails user, String invitationId){
+    public void acceptInivationByInvitee(CrmUserDetails user, String invitationId){
 
         String inviteeUserId = user.getId();
 
@@ -173,17 +178,17 @@ public class MembershipInvitationService {
 
         MembershipInvitation invitation = invitationOptional.orElseThrow(()->new EntityNotFoundException("Invitation not found !"));
 
-        if(invitation.getAcceptedAt() != null)
-            throw new EntityExistsException("Invitation already accepted at : " + invitation.getAcceptedAt().toString());
+        if(invitation.getStatus() != InvitationStatus.PENDING)
+            throw new EntityExistsException("Wrong invitation");
 
         Instant acceptanceTimeInstant = Instant.now();
 
-        int updateCount = this.membershipInvitationRepo.acceptInvitationByInvitee(invitationId, user.getId(), acceptanceTimeInstant);
+        int updateCount = this.membershipInvitationRepo.acceptInvitationByInvitee(invitationId, user.getEmail().toLowerCase());
 
         if(updateCount == 0)
             throw new EntityNotFoundException("Invalid or missing Invitation");
 
-        invitation.setAcceptedAt(acceptanceTimeInstant); // sync
+        invitation.setStatus(InvitationStatus.ACCEPTED);
 
         String organizationId = invitation.getOrgId();
 
@@ -206,11 +211,11 @@ public class MembershipInvitationService {
         
         this.userOrgRepository.save(membership);
 
-        MembershipInvitationDTO response = MembershipInvitationDTO.fromEntity(invitation);
+        //UserMembershipInvitationDTO response = UserMembershipInvitationDTO.fromEntity(invitation, organization);
 
         this.eventPublisher.publishEvent(new MembershipInvitationAcceptanceEvent(this, invitation));
     
-        return response;
+        //return response;
     }
 
 

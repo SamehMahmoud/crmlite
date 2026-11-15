@@ -37,7 +37,7 @@ public class UserService {
         user.setLastName(request.getLastName());
         user.setFirstName(request.getFirstName());
         user.setPasswordHash(hashedPassword);
-        user.setEmail(email);
+        user.setEmail(email.toLowerCase());
         user.setPhone(request.getPhone());
         user.setUsername(username);
         user.setStatus(User.UserStatus.ACTIVE);

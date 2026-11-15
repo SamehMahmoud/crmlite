@@ -1,4 +1,4 @@
-package com.sameh.crm.backend.entities;
+package com.sameh.crm.backend.domains.customer.entities;
 
 import jakarta.persistence.*;
 

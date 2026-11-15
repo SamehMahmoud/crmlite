@@ -62,9 +62,9 @@ CREATE INDEX customer_user_idx ON CUSTOMER(created_by);
 CREATE TABLE CONTACT_POINT (
     id varchar(36) PRIMARY KEY,
     customer_id varchar(36) NOT NULL REFERENCES CUSTOMER(id),
-    type varchar NOT NULL,
-    contact_value varchar(50) NOT NULL,
-    normalized_value varchar(50) NOT NULL,
+    type varchar(20) NOT NULL,
+    contact_value varchar(254) NOT NULL,
+    normalized_value varchar(254) NOT NULL,
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
     created_at timestamptz NOT NULL,
     created_by varchar(36) NOT NULL REFERENCES APP_USER(id)
@@ -98,23 +98,39 @@ SELECT cron.schedule(
 );
 
 
+----------------------------------- Organization membership---------------------------
 CREATE TABLE MEMBERSHIP_INVITATION(
     id varchar(36) PRIMARY KEY,
     invitee_email varchar(50) NOT NULL,
     invitee_user_id varchar(36) REFERENCES APP_USER(id),
     intended_role varchar(50) NOT NULL,
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
-    created_by varchar(36) NOT NULL,
-    created_at timestamptz NOT NULL,
+    created_by varchar(36) NOT NULL REFERENCES APP_USER(id),
+    created_at timestamptz NOT NULL ,
     expires_at timestamptz NOT NULL,
-    accepted_at timestamptz,
-    revoked_at timestamptz
+    status varchar(20) NOT NULL DEFAULT 'PENDING',
+    CONSTRAINT invitation_valid_date CHECK (expires_at > created_at),
+    CONSTRAINT invitation_valid_status CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'REVOKED', 'EXPIRED'))
 );
 
-CREATE INDEX membership_invitation_expiry_idx ON MEMBERSHIP_INVITATION(expires_at);
-CREATE INDEX membership_invitation_revoke_idx ON MEMBERSHIP_INVITATION(revoked_at);
-CREATE INDEX membership_invitation_org_idx ON MEMBERSHIP_INVITATION(org_id);
-CREATE INDEX membership_invitation_email_idx ON MEMBERSHIP_INVITATION(invitee_email);
+---- Prevent doublication-------------
+CREATE UNIQUE INDEX membership_invitation_pending_email_unique_idx
+ON MEMBERSHIP_INVITATION (org_id, invitee_email)
+WHERE status = 'PENDING';
+
+-- for a user who is registered after the invitation was sent
+CREATE INDEX membership_pending_invitation_invitee_email 
+ON MEMBERSHIP_INVITATION(invitee_email, expires_at) WHERE status = 'PENDING';
+
+-- for a user who is already registered
+CREATE INDEX membership_pending_invitation_invitee_id
+ON MEMBERSHIP_INVITATION(invitee_user_id, expires_at) WHERE status = 'PENDING'; 
+
+-- for organization owner/admins
+CREATE INDEX membership_invitation_org_idx ON MEMBERSHIP_INVITATION(org_id); 
+
+
+---------------------------- Audit logging -----------------------------
 
 CREATE TABLE AUDIT_LOG(
     id varchar(36) PRIMARY KEY,
@@ -131,3 +147,20 @@ CREATE TABLE AUDIT_LOG(
 CREATE INDEX audit_org_id_occured_at_idx ON AUDIT_LOG(org_id, occurred_at DESC);
 CREATE INDEX audit_org_user_idx ON AUDIT_LOG(org_id, actor_user_id, occurred_at DESC);
 CREATE INDEX audit_resource_idx ON AUDIT_LOG(resource_type, resource_id);
+
+---------------------------- Lead -----------------------------
+CREATE TABLE LEAD(
+    id varchar(36) PRIMARY KEY,
+    name varchar(200) NOT NULL,
+    status varchar(50) NOT NULL,
+    org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    job_title varchar(100),
+    created_by varchar(36) REFERENCES APP_USER(id),
+    created_at timestamptz NOT NULL,
+    source_type varchar(30) NOT NULL,
+    contact_info JSONB NOT NULL DEFAULT '[]'::jsonb
+);
+
+CREATE INDEX lead_org_idx ON LEAD(org_id);
+CREATE INDEX lead_created_by_idx ON LEAD(created_by);
+CREATE INDEX lead_contact_info_idx ON LEAD USING GIN (contact_info);
