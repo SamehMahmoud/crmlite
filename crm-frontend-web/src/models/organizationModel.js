@@ -26,11 +26,20 @@ export const organizationModel = {
   getMembers(organizationId, page = 0, pageSize = 10) {
     return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/members?page=${page}&pageSize=${pageSize}`)
   },
+  removeMember(organizationId, memberUserId) {
+    return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberUserId)}`, { method: 'DELETE' })
+  },
   getSentInvitations(organizationId, page = 0, pageSize = 10) {
     return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/invitations?page=${page}&pageSize=${pageSize}`)
   },
+  revokeInvitation(organizationId, invitationId) {
+    return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/revoke`, { method: 'POST' })
+  },
   acceptInvitation(invitationId) {
     return apiRequest(`/users/me/invitations/${encodeURIComponent(invitationId)}/accept`, { method: 'POST' })
+  },
+  rejectInvitation(invitationId) {
+    return apiRequest(`/users/me/invitations/${encodeURIComponent(invitationId)}/reject`, { method: 'POST' })
   },
   createOrganization(organization) {
     return apiRequest('/organizations', { method: 'POST', payload: organization })

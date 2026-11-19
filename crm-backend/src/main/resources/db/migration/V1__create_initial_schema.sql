@@ -47,35 +47,6 @@ CREATE TABLE USER_ORG (
 
 CREATE INDEX user_org_idx ON USER_ORG(org_id);
 
-CREATE TABLE CUSTOMER (
-    id varchar(36) PRIMARY KEY,
-    name varchar(50) NOT NULL,
-    org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
-    type varchar(20) NOT NULL,
-    created_at timestamptz NOT NULL,
-    created_by varchar(36) NOT NULL REFERENCES APP_USER(id)
-);
-
-CREATE INDEX customer_org_idx ON CUSTOMER(org_id);
-CREATE INDEX customer_user_idx ON CUSTOMER(created_by);
-
-CREATE TABLE CONTACT_POINT (
-    id varchar(36) PRIMARY KEY,
-    customer_id varchar(36) NOT NULL REFERENCES CUSTOMER(id),
-    type varchar(20) NOT NULL,
-    contact_value varchar(254) NOT NULL,
-    normalized_value varchar(254) NOT NULL,
-    org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
-    created_at timestamptz NOT NULL,
-    created_by varchar(36) NOT NULL REFERENCES APP_USER(id)
-);
-
-CREATE UNIQUE INDEX contact_point_org_email_unique_idx
-    ON CONTACT_POINT(org_id, normalized_value)
-    WHERE type = 'EMAIL';
-
-CREATE INDEX contact_point_customer_idx ON CONTACT_POINT(customer_id);
-CREATE INDEX contact_point_nval_idx ON CONTACT_POINT(normalized_value);
 
 CREATE TABLE REFRESH_TOKEN (
     id varchar(36) PRIMARY KEY,
@@ -147,6 +118,47 @@ CREATE TABLE AUDIT_LOG(
 CREATE INDEX audit_org_id_occured_at_idx ON AUDIT_LOG(org_id, occurred_at DESC);
 CREATE INDEX audit_org_user_idx ON AUDIT_LOG(org_id, actor_user_id, occurred_at DESC);
 CREATE INDEX audit_resource_idx ON AUDIT_LOG(resource_type, resource_id);
+
+
+--------------------------- CONTACT --------------------------------------------
+
+CREATE TABLE ADDRESS(
+    id varchar(36) PRIMARY KEY,
+    country varchar(50) NOT NULL,
+    state varchar(50),
+    city varchar(100),
+    district varchar(50),
+    street varchar(50),
+    buildingNumber varchar(10),
+    floorNumber varchar(10),
+    flatNumber varchar(10),
+    postalCode varchar(20),
+    latitude DECIMAL,
+    longitude DECIMAL
+);
+
+CREATE TABLE CONTACT(
+    id varchar(36) PRIMARY KEY,
+    first_name varchar(50),
+    last_name varchar(50) NOT NULL,
+    pre_name_title varchar(20),
+    job_title varchar(100),
+    gender varchar(5),
+    birth_date timestamptz,
+    phone varchar(40),
+    email varchar(100),
+    other_contact_info JSONB,
+    notes TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    primary_address_id varchar(36) REFERENCES ADDRESS(id),
+    secondary_address_id varchar(36) REFERENCES ADDRESS(id),
+    created_by varchar(36) REFERENCES APP_USER(id),
+    created_at timestamptz NOT NULL
+);
+
+CREATE INDEX contact_organization_idx ON CONTACT(org_id);
+
+
 
 ---------------------------- Lead -----------------------------
 CREATE TABLE LEAD(

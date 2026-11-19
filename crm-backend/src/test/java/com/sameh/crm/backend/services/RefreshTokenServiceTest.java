@@ -11,6 +11,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cglib.core.ReflectUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.crmlite.domains.auth.entities.RefreshToken;
+import com.crmlite.domains.auth.entities.User;
+import com.crmlite.domains.auth.exceptions.TokenValidationException;
+import com.crmlite.domains.auth.repos.RefreshTokenRepository;
+import com.crmlite.domains.auth.services.CrmUserDetails;
+import com.crmlite.domains.auth.services.CrmUserDetailsService;
+import com.crmlite.domains.auth.services.RefreshTokenService;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -23,14 +31,6 @@ import java.time.temporal.TemporalUnit;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-
-import com.sameh.crm.backend.domains.auth.entities.RefreshToken;
-import com.sameh.crm.backend.domains.auth.entities.User;
-import com.sameh.crm.backend.domains.auth.exceptions.TokenValidationException;
-import com.sameh.crm.backend.domains.auth.repos.RefreshTokenRepository;
-import com.sameh.crm.backend.domains.auth.services.CrmUserDetails;
-import com.sameh.crm.backend.domains.auth.services.CrmUserDetailsService;
-import com.sameh.crm.backend.domains.auth.services.RefreshTokenService;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

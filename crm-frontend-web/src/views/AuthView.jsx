@@ -7,7 +7,7 @@ function BrandIcon() {
 function Brand() {
   return <div className="flex items-center gap-2.5">
     <div className="brand-mark"><BrandIcon /></div>
-    <span className="text-[17px] font-semibold tracking-[-0.04em] text-slate-900">crmlite</span>
+    <span className="text-[17px] font-semibold tracking-[-0.04em] text-slate-900">CRM Lite</span>
   </div>
 }
 
@@ -64,10 +64,10 @@ export default function AuthView({ controller }) {
             </button>
           </form>
 
-          <p className="switch-prompt">{isRegister ? 'Already have an account?' : 'New to crmlite?'} <button onClick={() => switchMode(isRegister ? 'login' : 'register')}>{isRegister ? 'Sign in' : 'Create an account'}</button></p>
+          <p className="switch-prompt">{isRegister ? 'Already have an account?' : 'New to CRM Lite?'} <button onClick={() => switchMode(isRegister ? 'login' : 'register')}>{isRegister ? 'Sign in' : 'Create an account'}</button></p>
         </div>
 
-        <footer className="form-footer"><span>© 2026 crmlite</span><div><button type="button">Privacy</button><button type="button">Terms</button><button type="button" className="language"><span>EN</span><ChevronDown size={13} /></button></div></footer>
+        <footer className="form-footer"><span>© 2026 CRM Lite</span><div><button type="button">Privacy</button><button type="button">Terms</button><button type="button" className="language"><span>EN</span><ChevronDown size={13} /></button></div></footer>
       </section>
 
       <aside className="story-side">

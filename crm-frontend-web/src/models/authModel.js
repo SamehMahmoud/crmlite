@@ -17,6 +17,9 @@ export const authModel = {
     setRefreshToken(response.refreshToken)
     return response
   },
+  getDetails() {
+    return apiRequest('/auth/details')
+  },
   register(user) {
     return apiRequest('/users', { method: 'POST', payload: user })
   },
