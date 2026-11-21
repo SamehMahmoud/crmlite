@@ -1,8 +1,20 @@
-import { ArrowLeft, CalendarDays, CalendarPlus, ContactRound, MapPin, Plus, RotateCw, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CalendarPlus, ContactRound, MapPin, Pencil, Plus, RotateCw, Save, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import ContactCompanyField from './ContactCompanyField.jsx'
 
 function fullName(contact) {
   return [contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Unnamed contact'
+}
+
+function genderOptionValue(value) {
+  const normalized = String(value ?? '').trim().toLowerCase()
+  if (normalized === 'm' || normalized === 'male') return 'Male'
+  if (normalized === 'f' || normalized === 'female') return 'Female'
+  return ''
+}
+
+function genderDisplayValue(value) {
+  return genderOptionValue(value) || value
 }
 
 function displayValue(value) {
@@ -45,6 +57,218 @@ function AddressSection({ title, address }) {
       ? <dl className="contact-details-grid">{fields.map(([label, value]) => <DetailField key={label} label={label} value={value} />)}</dl>
       : <p className="contact-detail-empty">No address added.</p>}
   </section>
+}
+
+const addressInputFields = [
+  ['country', 'Country', 50],
+  ['state', 'State / province', 50],
+  ['city', 'City', 100],
+  ['district', 'District', 50],
+  ['street', 'Street', 50],
+  ['buildingNumber', 'Building number', 10],
+  ['floorNumber', 'Floor number', 10],
+  ['flatNumber', 'Flat number', 10],
+  ['postalCode', 'Postal code', 20],
+]
+
+function AddressEditorFields({ title, prefix, address, disabled }) {
+  return <fieldset className="contact-form-section" disabled={disabled}>
+    <legend>{title}</legend>
+    <div className="contact-form-grid">
+      {addressInputFields.map(([name, label, maxLength]) => <label className="contact-field" key={name}>
+        <span>{label}{name === 'country' && <small>Required if address is filled</small>}</span>
+        <input name={`${prefix}.${name}`} maxLength={maxLength} defaultValue={address?.[name] ?? ''} />
+      </label>)}
+      <label className="contact-field"><span>Latitude</span><input name={`${prefix}.latitude`} type="number" step="any" defaultValue={address?.latitude ?? ''} /></label>
+      <label className="contact-field"><span>Longitude</span><input name={`${prefix}.longitude`} type="number" step="any" defaultValue={address?.longitude ?? ''} /></label>
+    </div>
+  </fieldset>
+}
+
+function otherContactInfoText(otherContactInfo) {
+  if (!otherContactInfo || typeof otherContactInfo !== 'object' || Array.isArray(otherContactInfo)) return ''
+  return Object.entries(otherContactInfo).map(([label, value]) => {
+    const text = typeof value === 'string' ? value : JSON.stringify(value)
+    return `${label}: ${text ?? ''}`
+  }).join('\n')
+}
+
+function parseOtherContactInfo(value) {
+  const result = {}
+  for (const line of value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
+    const separator = line.indexOf(':')
+    if (separator < 1 || !line.slice(separator + 1).trim()) {
+      throw new Error('Format other contact information as “Label: value”, one item per line.')
+    }
+    result[line.slice(0, separator).trim()] = line.slice(separator + 1).trim()
+  }
+  return result
+}
+
+function createAddressValue(data, prefix, currentAddress) {
+  const fields = [...addressInputFields.map(([name]) => name), 'latitude', 'longitude']
+  const values = Object.fromEntries(fields.map((field) => [field, String(data.get(`${prefix}.${field}`) || '').trim()]))
+  const hasValues = Object.values(values).some(Boolean)
+  if (!currentAddress && !hasValues) return undefined
+  if (currentAddress && !hasValues) return null
+  if (!values.country) {
+    throw new Error(`Add a country to the ${prefix === 'primaryAddress' ? 'primary' : 'secondary'} address.`)
+  }
+
+  const changed = fields.some((field) => {
+    const current = currentAddress?.[field] === null || currentAddress?.[field] === undefined
+      ? ''
+      : String(currentAddress[field])
+    return values[field] !== current
+  })
+  if (!changed) return undefined
+
+  return Object.fromEntries(fields.map((field) => [
+    field,
+    values[field] === '' ? null : ['latitude', 'longitude'].includes(field) ? Number(values[field]) : values[field],
+  ]))
+}
+
+function ContactEditView({ contact, companies, companiesLoading, companiesError, onLoadCompanies, onCreateCompany, onCancel, onSave, onSaveAddress }) {
+  const [savingSection, setSavingSection] = useState(null)
+  const [formErrors, setFormErrors] = useState({})
+  const [savedSections, setSavedSections] = useState({})
+  const companyIdFromContact = contact.companyId ?? contact.company?.id ?? ''
+  const companyFromContact = companyIdFromContact
+    ? {
+      id: companyIdFromContact,
+      name: contact.company?.name
+        || contact.companyName
+        || companies.find((company) => company.id === companyIdFromContact)?.name
+        || 'Current company',
+    }
+    : null
+  const [companyId, setCompanyId] = useState(companyIdFromContact)
+  const busySaving = Boolean(savingSection)
+  const currentGenderValue = genderOptionValue(contact.gender)
+  const currentGenderIsKnown = Boolean(currentGenderValue)
+
+  async function saveSection(section, save) {
+    setSavingSection(section)
+    setFormErrors((current) => ({ ...current, [section]: null }))
+    setSavedSections((current) => ({ ...current, [section]: null }))
+    try {
+      await save()
+      setSavedSections((current) => ({ ...current, [section]: 'Saved.' }))
+    } catch (error) {
+      setFormErrors((current) => ({ ...current, [section]: error.message || 'Could not save these changes.' }))
+    } finally {
+      setSavingSection(null)
+    }
+  }
+
+  function submitContactInformation(event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    let otherContactInfo
+    try {
+      otherContactInfo = parseOtherContactInfo(String(data.get('otherContactInfo') || ''))
+    } catch (error) {
+      setFormErrors((current) => ({ ...current, contact: error.message }))
+      return
+    }
+    const notes = String(data.get('notes') || '').split(/\r?\n/).map((note) => note.trim()).filter(Boolean)
+    const selectedGender = String(data.get('gender') || '')
+    const unknownExistingGender = contact.gender && !currentGenderIsKnown ? contact.gender : null
+    const payload = {
+      firstName: String(data.get('firstName') || '').trim() || null,
+      lastName: String(data.get('lastName') || '').trim(),
+      preNameTitle: String(data.get('preNameTitle') || '').trim() || null,
+      gender: selectedGender || unknownExistingGender,
+      birthDate: data.get('birthDate') ? `${data.get('birthDate')}T00:00:00Z` : null,
+      companyId: String(data.get('companyId') || '').trim() || null,
+      email: String(data.get('email') || '').trim() || null,
+      phone: String(data.get('phone') || '').trim() || null,
+      otherContactInfo: Object.keys(otherContactInfo).length ? otherContactInfo : null,
+      notes,
+    }
+    void saveSection('contact', () => onSave(contact.id, payload))
+  }
+
+  function submitAddress(event, slot, prefix) {
+    event.preventDefault()
+    let address
+    try {
+      address = createAddressValue(new FormData(event.currentTarget), prefix, contact[prefix])
+    } catch (error) {
+      setFormErrors((current) => ({ ...current, [slot]: error.message }))
+      return
+    }
+    if (address === undefined) {
+      setFormErrors((current) => ({ ...current, [slot]: null }))
+      setSavedSections((current) => ({ ...current, [slot]: 'No changes to save.' }))
+      return
+    }
+    void saveSection(slot, () => onSaveAddress(contact.id, slot, address))
+  }
+
+  function saveControls(section, showCancelEdit = false) {
+    return <>
+      {formErrors[section] && <div role="alert" className="notice error contact-create-error">{formErrors[section]}</div>}
+      {savedSections[section] && <p className="contact-save-status" role="status">{savedSections[section]}</p>}
+      <div className="contact-create-actions">{showCancelEdit && <button className="invite-cancel" type="button" onClick={onCancel} disabled={busySaving}>Cancel edit</button>}<button className="primary-action" type="submit" disabled={busySaving}><Save size={16} /> {savingSection === section ? 'Saving…' : 'Save changes'}</button></div>
+    </>
+  }
+
+  return <div className="crm-content contact-create-screen contact-edit-screen">
+    <button className="contact-back-button" type="button" onClick={onCancel} disabled={busySaving}><ArrowLeft size={17} /> Back to contact</button>
+    <header className="contact-create-heading">
+      <div className="eyebrow"><ContactRound size={14} /> CONTACTS</div>
+      <h1>Edit contact</h1>
+      <p>Save contact information and each address separately.</p>
+    </header>
+    <div className="contact-create-form">
+      <form className="contact-info-form" onSubmit={submitContactInformation}>
+        <section className="contact-create-panel" aria-labelledby="edit-contact-info-title">
+          <div className="contact-create-panel-heading"><h2 id="edit-contact-info-title">Contact information</h2><p>Update the person's name and ways to reach them.</p></div>
+          <fieldset className="contact-edit-fields" disabled={busySaving}>
+            <div className="contact-form-grid">
+              <label className="contact-field"><span>First name</span><input name="firstName" maxLength="50" autoComplete="given-name" defaultValue={contact.firstName ?? ''} /></label>
+              <label className="contact-field"><span>Last name</span><input name="lastName" maxLength="50" autoComplete="family-name" defaultValue={contact.lastName ?? ''} required /></label>
+              <label className="contact-field"><span>Title</span><input name="preNameTitle" maxLength="20" autoComplete="honorific-prefix" defaultValue={contact.preNameTitle ?? ''} /></label>
+              <label className="contact-field"><span>Gender <small>{currentGenderIsKnown || !contact.gender ? 'Optional' : 'Choose Male or Female to replace the saved value'}</small></span><select name="gender" defaultValue={currentGenderValue}>
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select></label>
+              <label className="contact-field"><span>Birth date</span><input name="birthDate" type="date" defaultValue={contact.birthDate ? String(contact.birthDate).slice(0, 10) : ''} /></label>
+              <label className="contact-field"><span>Email</span><input name="email" type="email" maxLength="100" autoComplete="email" defaultValue={contact.email ?? ''} /></label>
+              <label className="contact-field"><span>Phone</span><input name="phone" type="tel" maxLength="40" autoComplete="tel" defaultValue={contact.phone ?? ''} /></label>
+              <ContactCompanyField companies={companies} selectedCompany={companyFromContact} loading={companiesLoading} error={companiesError} value={companyId} disabled={busySaving} onChange={setCompanyId} onLoadCompanies={onLoadCompanies} onCreateCompany={onCreateCompany} />
+            </div>
+          </fieldset>
+        </section>
+        <section className="contact-create-panel" aria-labelledby="edit-contact-extra-title">
+          <div className="contact-create-panel-heading"><h2 id="edit-contact-extra-title">Additional details</h2><p>These details are saved with the Contact information button below.</p></div>
+          <fieldset className="contact-edit-fields" disabled={busySaving}>
+            <div className="contact-create-extras-grid">
+              <label className="contact-field"><span>Other contact information <small>One item per line: Label: value</small></span><textarea name="otherContactInfo" rows="4" defaultValue={otherContactInfoText(contact.otherContactInfo)} placeholder={'LinkedIn: https://…\nWork email: name@company.com'} /></label>
+              <label className="contact-field"><span>Notes <small>One note per line</small></span><textarea name="notes" rows="4" defaultValue={Array.isArray(contact.notes) ? contact.notes.join('\n') : ''} placeholder="Add context or follow-ups…" /></label>
+            </div>
+          </fieldset>
+        </section>
+        {saveControls('contact', true)}
+      </form>
+      <section className="contact-create-panel" aria-labelledby="edit-contact-address-title">
+        <div className="contact-create-panel-heading"><h2 id="edit-contact-address-title">Addresses</h2><p>Save each address separately. Add a country when entering address details.</p></div>
+        <div className="contact-address-sections">
+          <form className="contact-address-editor" onSubmit={(event) => submitAddress(event, 'primary', 'primaryAddress')}>
+            <AddressEditorFields title="Primary address" prefix="primaryAddress" address={contact.primaryAddress} disabled={busySaving} />
+            {saveControls('primary')}
+          </form>
+          <form className="contact-address-editor" onSubmit={(event) => submitAddress(event, 'secondary', 'secondaryAddress')}>
+            <AddressEditorFields title="Secondary address" prefix="secondaryAddress" address={contact.secondaryAddress} disabled={busySaving} />
+            {saveControls('secondary')}
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
 }
 
 function AddActivityModal({ assignees, assigneesLoading, assigneesError, onLoadAssignees, onClose, onAdd }) {
@@ -98,9 +322,10 @@ function formatActivityTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 }
 
-export default function ContactDetailsView({ contact, loading, error, contactAssignees = [], contactAssigneesLoading = false, contactAssigneesError, onLoadContactAssignees, onBack, onRetry }) {
+export default function ContactDetailsView({ contact, loading, error, companies = [], companiesLoading = false, companiesError, onLoadCompanies, onCreateCompany, contactAssignees = [], contactAssigneesLoading = false, contactAssigneesError, onLoadContactAssignees, onUpdateContact, onUpdateContactAddress, onBack, onRetry }) {
   const [activityModalOpen, setActivityModalOpen] = useState(false)
   const [activities, setActivities] = useState([])
+  const [editing, setEditing] = useState(false)
 
   if (loading) {
     return <div className="crm-content contact-detail-screen"><button className="contact-back-button" type="button" onClick={onBack}><ArrowLeft size={17} /> Back to contacts</button><div className="members-loading" role="status">Loading contact…</div></div>
@@ -113,11 +338,19 @@ export default function ContactDetailsView({ contact, loading, error, contactAss
     </div>
   }
 
+  if (editing) {
+    return <ContactEditView contact={contact} companies={companies} companiesLoading={companiesLoading} companiesError={companiesError} onLoadCompanies={onLoadCompanies} onCreateCompany={onCreateCompany} onSave={onUpdateContact} onSaveAddress={onUpdateContactAddress} onCancel={() => setEditing(false)} />
+  }
+
   const name = fullName(contact)
   const notes = Array.isArray(contact.notes) ? contact.notes.filter((note) => typeof note === 'string' && note.trim()) : []
   const otherInfo = contact.otherContactInfo && typeof contact.otherContactInfo === 'object'
     ? Object.entries(contact.otherContactInfo)
     : []
+  const companyName = contact.companyName
+    || contact.company?.name
+    || companies.find((company) => company.id === (contact.companyId ?? contact.company?.id))?.name
+    || (contact.companyId || contact.company?.id ? 'Company' : null)
 
   function openActivityModal() {
     setActivityModalOpen(true)
@@ -152,7 +385,10 @@ export default function ContactDetailsView({ contact, loading, error, contactAss
     <section className="contact-profile-header">
       <span className="contact-profile-avatar"><ContactRound size={23} /></span>
       <div className="contact-profile-copy"><div className="eyebrow">CONTACT DETAILS</div><h1>{name}</h1><p>{contact.preNameTitle || 'Contact'}</p></div>
-      <button className="activity-add-button" type="button" onClick={openActivityModal}><CalendarPlus size={16} /> Add activity</button>
+      <div className="contact-profile-actions">
+        <button className="contact-edit-button" type="button" onClick={() => setEditing(true)}><Pencil size={16} /> Edit contact</button>
+        <button className="activity-add-button" type="button" onClick={openActivityModal}><CalendarPlus size={16} /> Add activity</button>
+      </div>
     </section>
 
     <section className="contact-details-section">
@@ -161,10 +397,11 @@ export default function ContactDetailsView({ contact, loading, error, contactAss
         <DetailField label="First name" value={contact.firstName} />
         <DetailField label="Last name" value={contact.lastName} />
         <DetailField label="Title" value={contact.preNameTitle} />
-        <DetailField label="Gender" value={contact.gender} />
+        <DetailField label="Gender" value={genderDisplayValue(contact.gender)} />
         <DetailField label="Birth date" value={formatDate(contact.birthDate)} />
         <DetailField label="Email" value={contact.email} />
         <DetailField label="Phone" value={contact.phone} />
+        <DetailField label="Company" value={companyName} />
         <DetailField label="Created by" value={contact.createdBy} />
         <DetailField label="Created at" value={formatDate(contact.createdAt, true)} />
       </dl>

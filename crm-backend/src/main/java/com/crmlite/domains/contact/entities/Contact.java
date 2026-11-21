@@ -75,6 +75,10 @@ public class Contact {
     @JoinColumn(name = "secondary_address_id")
     private Address secondaryAddress;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    private Company company;
+
     public Contact() {
     }
 
@@ -131,4 +135,7 @@ public class Contact {
 
     public Address getSecondaryAddress() { return secondaryAddress; }
     public void setSecondaryAddress(Address secondaryAddress) { this.secondaryAddress = secondaryAddress; }
+
+    public Company getCompany() { return company; }
+    public void setCompany(Company company) { this.company = company; }
 }

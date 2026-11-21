@@ -1,18 +1,22 @@
 package com.crmlite.domains.contact.services;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 
 import com.crmlite.domains.auth.services.CrmUserDetails;
 import com.crmlite.domains.contact.dto.AddressRequest;
 import com.crmlite.domains.contact.dto.ContactDTO;
 import com.crmlite.domains.contact.dto.NewContactRequest;
 import com.crmlite.domains.contact.entities.Address;
+import com.crmlite.domains.contact.entities.Company;
 import com.crmlite.domains.contact.entities.Contact;
-import com.crmlite.domains.contact.repos.AddressRepository;
+import com.crmlite.domains.contact.repos.CompanyRepository;
 import com.crmlite.domains.contact.repos.ContactRepository;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -20,12 +24,19 @@ import jakarta.persistence.EntityNotFoundException;
 @Service
 public class ContactService {
 
-    private final ContactRepository contactRepository;
-    private final AddressRepository addressRepository;
+    public enum AddressSlot {
+        PRIMARY,
+        SECONDARY
+    }
 
-    public ContactService(ContactRepository contactRepository, AddressRepository addressRepository) {
+    private final ContactRepository contactRepository;
+    private final CompanyRepository companyRepository;
+    private final AddressService addressService;
+
+    public ContactService(ContactRepository contactRepository, CompanyRepository companyRepository, AddressService addressService) {
         this.contactRepository = contactRepository;
-        this.addressRepository = addressRepository;
+        this.companyRepository = companyRepository;
+        this.addressService = addressService;
     }
 
     @Transactional
@@ -34,11 +45,9 @@ public class ContactService {
         validateRequest(request);
 
         Contact contact = new Contact();
-        applyRequest(contact, request);
+        applyRequest(contact, request, orgId);
         contact.setOrgId(orgId);
         contact.setCreatedBy(creator == null ? null : creator.getId());
-        contact.setPrimaryAddress(resolveAddress(request.getPrimaryAddress(), null));
-        contact.setSecondaryAddress(resolveAddress(request.getSecondaryAddress(), null));
         return new ContactDTO(contactRepository.save(contact));
     }
 
@@ -55,15 +64,66 @@ public class ContactService {
         return new ContactDTO(findContact(contactId, orgId));
     }
 
+    @Transactional(readOnly = true)
+    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
+    public Address getContactAddress(String contactId, String orgId, AddressSlot slot) {
+        Contact contact = findContact(contactId, orgId);
+        return getAddress(contact, slot);
+    }
+
+    @Transactional
+    @PreAuthorize("@organizationAuthorization.isMember(#p3)")
+    public Address createContactAddress(String contactId, AddressSlot slot, AddressRequest request, String orgId) {
+        if (request == null) {
+            throw new IllegalArgumentException("Address request is required");
+        }
+
+        Contact contact = findContact(contactId, orgId);
+        if (getAddress(contact, slot) != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    addressLabel(slot) + " address already exists for contact: " + contactId);
+        }
+
+        Address address = addressService.resolveAddress(request, null);
+        setAddress(contact, slot, address);
+        contactRepository.save(contact);
+        return address;
+    }
+
+    @Transactional
+    @PreAuthorize("@organizationAuthorization.isMember(#p3)")
+    public Address updateContactAddress(String contactId, AddressSlot slot, AddressRequest request, String orgId) {
+        if (request == null) {
+            throw new IllegalArgumentException("Address request is required");
+        }
+
+        Contact contact = findContact(contactId, orgId);
+        Address existingAddress = getAddress(contact, slot);
+        if (existingAddress == null) {
+            throw new EntityNotFoundException(addressLabel(slot) + " address not found for contact: " + contactId);
+        }
+
+        Address address = addressService.resolveAddress(request, existingAddress);
+        setAddress(contact, slot, address);
+        contactRepository.save(contact);
+        return address;
+    }
+
+    @Transactional
+    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
+    public void deleteContactAddress(String contactId, AddressSlot slot, String orgId) {
+        Contact contact = findContact(contactId, orgId);
+        setAddress(contact, slot, null);
+        contactRepository.save(contact);
+    }
+
     @Transactional
     @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public ContactDTO updateContact(String contactId, NewContactRequest request, String orgId) {
         validateRequest(request);
 
         Contact contact = findContact(contactId, orgId);
-        applyRequest(contact, request);
-        contact.setPrimaryAddress(resolveAddress(request.getPrimaryAddress(), contact.getPrimaryAddress()));
-        contact.setSecondaryAddress(resolveAddress(request.getSecondaryAddress(), contact.getSecondaryAddress()));
+        applyRequest(contact, request, orgId);
         return new ContactDTO(contactRepository.save(contact));
     }
 
@@ -73,28 +133,7 @@ public class ContactService {
         contactRepository.delete(findContact(contactId, orgId));
     }
 
-    private Address resolveAddress(AddressRequest request, Address existingAddress) {
-        if (request == null) {
-            return null;
-        }
-
-        Address address = existingAddress == null ? new Address() : existingAddress;
-        address.setCountry(request.getCountry());
-        address.setState(request.getState());
-        address.setCity(request.getCity());
-        address.setDistrict(request.getDistrict());
-        address.setStreet(request.getStreet());
-        address.setBuildingNumber(request.getBuildingNumber());
-        address.setFloorNumber(request.getFloorNumber());
-        address.setFlatNumber(request.getFlatNumber());
-        address.setPostalCode(request.getPostalCode());
-        address.setLatitude(request.getLatitude());
-        address.setLongitude(request.getLongitude());
-
-        return addressRepository.save(address);
-    }
-
-    private void applyRequest(Contact contact, NewContactRequest request) {
+    private void applyRequest(Contact contact, NewContactRequest request, String orgId) {
         contact.setFirstName(request.getFirstName());
         contact.setLastName(request.getLastName());
         contact.setPreNameTitle(request.getPreNameTitle());
@@ -104,6 +143,13 @@ public class ContactService {
         contact.setEmail(request.getEmail());
         contact.setOtherContactInfo(request.getOtherContactInfo());
         contact.setNotes(request.getNotes());
+        String companyId = request.getCompanyId();
+        contact.setCompany(companyId == null || companyId.isBlank() ? null : findCompany(companyId, orgId));
+    }
+
+    private Company findCompany(String companyId, String orgId) {
+        return companyRepository.findByIdAndOrgId(companyId, orgId)
+                .orElseThrow(() -> new EntityNotFoundException("Company not found: " + companyId));
     }
 
     private Contact findContact(String contactId, String orgId) {
@@ -111,9 +157,26 @@ public class ContactService {
                 .orElseThrow(() -> new EntityNotFoundException("Contact not found: " + contactId));
     }
 
+    private Address getAddress(Contact contact, AddressSlot slot) {
+        return slot == AddressSlot.PRIMARY ? contact.getPrimaryAddress() : contact.getSecondaryAddress();
+    }
+
+    private void setAddress(Contact contact, AddressSlot slot, Address address) {
+        if (slot == AddressSlot.PRIMARY) {
+            contact.setPrimaryAddress(address);
+        } else {
+            contact.setSecondaryAddress(address);
+        }
+    }
+
+    private String addressLabel(AddressSlot slot) {
+        return slot == AddressSlot.PRIMARY ? "Primary" : "Secondary";
+    }
+
     private void validateRequest(NewContactRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("Contact request is required");
         }
     }
+
 }

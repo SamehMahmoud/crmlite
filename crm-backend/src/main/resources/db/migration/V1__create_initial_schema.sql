@@ -137,13 +137,39 @@ CREATE TABLE ADDRESS(
     longitude DECIMAL
 );
 
+CREATE TABLE COMPANY(
+    id varchar(36) PRIMARY KEY,
+    name varchar(100) NOT NULL,
+    commercial_number varchar(50),
+    tax_number varchar(50),
+    business_category varchar(50),
+    sic_code varchar(50),
+    phone varchar(50),
+    fax varchar(50),
+    email varchar(100),
+    website varchar(100),
+    org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    created_by varchar(36) REFERENCES APP_USER(id),
+    created_at timestamptz NOT NULL
+);
+
+CREATE INDEX company_organization_idx ON COMPANY(org_id);
+
+CREATE TABLE COMPANY_ADDRESS(
+    branch_name varchar(50),
+    company_id varchar(36) REFERENCES COMPANY(id),
+    address_id varchar(36) REFERENCES ADDRESS(id),
+    created_by varchar(36) REFERENCES APP_USER(id),
+    created_at timestamptz NOT NULL,
+    PRIMARY KEY (company_id, address_id)
+);
+
 CREATE TABLE CONTACT(
     id varchar(36) PRIMARY KEY,
     first_name varchar(50),
     last_name varchar(50) NOT NULL,
     pre_name_title varchar(20),
-    job_title varchar(100),
-    gender varchar(5),
+    gender varchar(10),
     birth_date timestamptz,
     phone varchar(40),
     email varchar(100),
@@ -152,11 +178,17 @@ CREATE TABLE CONTACT(
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
     primary_address_id varchar(36) REFERENCES ADDRESS(id),
     secondary_address_id varchar(36) REFERENCES ADDRESS(id),
+    company_id varchar(36) REFERENCES COMPANY(id),
+    job_title varchar(100),
     created_by varchar(36) REFERENCES APP_USER(id),
     created_at timestamptz NOT NULL
 );
 
 CREATE INDEX contact_organization_idx ON CONTACT(org_id);
+
+
+
+
 
 
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { authModel } from '../models/authModel.js'
+import { companyModel } from '../models/companyModel.js'
 import { contactModel } from '../models/contactModel.js'
 import { organizationModel } from '../models/organizationModel.js'
 import { hasStoredSession, setAccessToken, setRefreshToken } from '../models/apiModel.js'
@@ -26,6 +27,18 @@ export function useOrganizationController() {
   const [contactsPage, setContactsPage] = useState({ page: 0, pageSize: 12, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false })
   const [contactsLoading, setContactsLoading] = useState(false)
   const [contactsError, setContactsError] = useState(null)
+  const [companies, setCompanies] = useState([])
+  const [companiesPage, setCompaniesPage] = useState({ page: 0, pageSize: 12, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false })
+  const [companiesLoading, setCompaniesLoading] = useState(false)
+  const [companiesError, setCompaniesError] = useState(null)
+  const [companyOptions, setCompanyOptions] = useState([])
+  const [companyOptionsLoading, setCompanyOptionsLoading] = useState(false)
+  const [companyOptionsError, setCompanyOptionsError] = useState(null)
+  const [companyFormOpen, setCompanyFormOpen] = useState(false)
+  const [activeCompany, setActiveCompany] = useState(null)
+  const [companySaving, setCompanySaving] = useState(false)
+  const [companyFormError, setCompanyFormError] = useState(null)
+  const [deletingCompanyId, setDeletingCompanyId] = useState(null)
   const [activeContactId, setActiveContactId] = useState(null)
   const [activeContact, setActiveContact] = useState(null)
   const [contactDetailsLoading, setContactDetailsLoading] = useState(false)
@@ -46,6 +59,8 @@ export function useOrganizationController() {
   const bootstrapStarted = useRef(false)
   const sessionExpired = useRef(false)
   const contactsRequest = useRef(0)
+  const companiesRequest = useRef(0)
+  const companyOptionsRequest = useRef(0)
   const contactDetailsRequest = useRef(0)
   const contactAssigneesRequest = useRef(0)
 
@@ -288,8 +303,123 @@ export function useOrganizationController() {
       if (requestId === contactsRequest.current) setContactsLoading(false)
     }
   }
+  async function loadCompanyOptions() {
+    if (!organization?.id) return
+    const requestId = ++companyOptionsRequest.current
+    const pageSize = 100
+    let page = 0
+    const allCompanies = []
+    setCompanyOptionsLoading(true)
+    setCompanyOptionsError(null)
+    try {
+      while (true) {
+        const result = await companyModel.getCompanies(organization.id, page, pageSize)
+        allCompanies.push(...(Array.isArray(result?.content) ? result.content : []))
+        if (!result?.hasNext || requestId !== companyOptionsRequest.current) break
+        page += 1
+      }
+      if (requestId === companyOptionsRequest.current) {
+        setCompanyOptions((current) => {
+          const fetchedIds = new Set(allCompanies.map(({ id }) => id))
+          const localAdditions = current.filter(({ id }) => !fetchedIds.has(id))
+          return [...allCompanies, ...localAdditions].sort((first, second) => first.name.localeCompare(second.name))
+        })
+      }
+    } catch (error) {
+      if (requestId === companyOptionsRequest.current) setCompanyOptionsError(error.message || 'Could not load companies.')
+    } finally {
+      if (requestId === companyOptionsRequest.current) setCompanyOptionsLoading(false)
+    }
+  }
+  async function showCompanies(page = 0) {
+    if (!organization?.id) return
+    const requestId = ++companiesRequest.current
+    setCompanyFormOpen(false)
+    setActiveCompany(null)
+    setCompanyFormError(null)
+    setStage('companies')
+    setCompaniesLoading(true)
+    setCompaniesError(null)
+    try {
+      const result = await companyModel.getCompanies(organization.id, page, companiesPage.pageSize)
+      if (requestId !== companiesRequest.current) return
+      setCompanies(Array.isArray(result?.content) ? result.content : [])
+      setCompaniesPage({
+        page: result?.page ?? page,
+        pageSize: result?.pageSize ?? companiesPage.pageSize,
+        totalElements: result?.totalElements ?? 0,
+        totalPages: result?.totalPages ?? 0,
+        hasNext: Boolean(result?.hasNext),
+        hasPrevious: Boolean(result?.hasPrevious),
+      })
+    } catch (error) {
+      if (requestId === companiesRequest.current) setCompaniesError(error.message || 'Could not load companies.')
+    } finally {
+      if (requestId === companiesRequest.current) setCompaniesLoading(false)
+    }
+  }
+  function openCompanyCreate() {
+    setActiveCompany(null)
+    setCompanyFormError(null)
+    setCompanyFormOpen(true)
+  }
+  function openCompanyEdit(company) {
+    setActiveCompany(company)
+    setCompanyFormError(null)
+    setCompanyFormOpen(true)
+  }
+  function closeCompanyForm() {
+    if (companySaving) return
+    setCompanyFormOpen(false)
+    setActiveCompany(null)
+    setCompanyFormError(null)
+  }
+  async function saveCompany(event) {
+    event.preventDefault()
+    if (!organization?.id) return
+    const data = new FormData(event.currentTarget)
+    const optionalFields = ['commercialNumber', 'taxNumber', 'businessCategory', 'sicCode', 'phone', 'fax', 'email', 'website']
+    const request = {
+      name: String(data.get('name') || '').trim(),
+      ...Object.fromEntries(optionalFields.map((field) => [field, String(data.get(field) || '').trim() || null])),
+    }
+
+    setCompanySaving(true)
+    setCompanyFormError(null)
+    try {
+      if (activeCompany?.id) {
+        await companyModel.updateCompany(organization.id, activeCompany.id, request)
+      } else {
+        await companyModel.createCompany(organization.id, request)
+      }
+      setCompanyFormOpen(false)
+      setActiveCompany(null)
+      await showCompanies(activeCompany?.id ? companiesPage.page : 0)
+      setMessage({ type: 'success', text: activeCompany?.id ? 'Company updated.' : 'Company added.' })
+    } catch (error) {
+      setCompanyFormError(error.message || 'Could not save this company.')
+    } finally {
+      setCompanySaving(false)
+    }
+  }
+  async function deleteCompany(company) {
+    if (!organization?.id || !company?.id) return
+    setDeletingCompanyId(company.id)
+    setCompaniesError(null)
+    try {
+      await companyModel.deleteCompany(organization.id, company.id)
+      const page = companies.length === 1 && companiesPage.page > 0 ? companiesPage.page - 1 : companiesPage.page
+      await showCompanies(page)
+      setMessage({ type: 'success', text: 'Company deleted.' })
+    } catch (error) {
+      setCompaniesError(error.message || 'Could not delete this company.')
+    } finally {
+      setDeletingCompanyId(null)
+    }
+  }
   async function openContactDetails(contactId) {
     if (!organization?.id) return
+    void loadCompanyOptions()
     const requestId = ++contactDetailsRequest.current
     setActiveContactId(contactId)
     setActiveContact(null)
@@ -338,6 +468,16 @@ export function useOrganizationController() {
   function openContactCreate() {
     setContactCreateError(null)
     setContactCreateOpen(true)
+    void loadCompanyOptions()
+  }
+  async function createCompanyForContact(request) {
+    if (!organization?.id) throw new Error('Choose an organization before creating a company.')
+    const createdCompany = await companyModel.createCompany(organization.id, request)
+    setCompanyOptions((current) => [...current.filter(({ id }) => id !== createdCompany.id), createdCompany]
+      .sort((first, second) => first.name.localeCompare(second.name)))
+    setCompanyOptionsError(null)
+    setMessage({ type: 'success', text: 'Company created and selected.' })
+    return createdCompany
   }
   function closeContactCreate() {
     if (contactSaving) return
@@ -350,25 +490,108 @@ export function useOrganizationController() {
     const form = event.currentTarget
     const data = new FormData(form)
     const notes = String(data.get('notes') || '').split(/\r?\n/).map((note) => note.trim()).filter(Boolean)
+    const addressFields = ['country', 'state', 'city', 'district', 'street', 'buildingNumber', 'floorNumber', 'flatNumber', 'postalCode', 'latitude', 'longitude']
+    function readAddress(prefix) {
+      const values = Object.fromEntries(addressFields.map((field) => [field, String(data.get(`${prefix}.${field}`) || '').trim()]))
+      if (!Object.values(values).some(Boolean)) return { address: null }
+      if (!values.country) return { error: `Add a country to the ${prefix === 'primaryAddress' ? 'primary' : 'secondary'} address.` }
+      return { address: {
+        ...values,
+        latitude: values.latitude ? Number(values.latitude) : null,
+        longitude: values.longitude ? Number(values.longitude) : null,
+      } }
+    }
+    const primaryAddress = readAddress('primaryAddress')
+    const secondaryAddress = readAddress('secondaryAddress')
+    if (primaryAddress.error || secondaryAddress.error) {
+      setContactCreateError(primaryAddress.error || secondaryAddress.error)
+      return
+    }
+    const otherContactInfo = {}
+    const otherContactInfoText = String(data.get('otherContactInfo') || '')
+    for (const line of otherContactInfoText.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)) {
+      const separator = line.indexOf(':')
+      if (separator < 1 || !line.slice(separator + 1).trim()) {
+        setContactCreateError('Format other contact information as “Label: value”, one item per line.')
+        return
+      }
+      otherContactInfo[line.slice(0, separator).trim()] = line.slice(separator + 1).trim()
+    }
     const payload = {
       firstName: data.get('firstName') || null,
       lastName: data.get('lastName'),
+      preNameTitle: data.get('preNameTitle') || null,
+      gender: data.get('gender') || null,
+      companyId: String(data.get('companyId') || '').trim() || null,
+      birthDate: data.get('birthDate') ? `${data.get('birthDate')}T00:00:00Z` : null,
       email: data.get('email') || null,
       phone: data.get('phone') || null,
+      otherContactInfo: Object.keys(otherContactInfo).length ? otherContactInfo : null,
       notes,
     }
     setContactSaving(true)
     setContactCreateError(null)
+    let createdContact = null
     try {
-      await contactModel.createContact(organization.id, payload)
+      createdContact = await contactModel.createContact(organization.id, payload)
+      for (const [slot, addressResult] of [['primary', primaryAddress], ['secondary', secondaryAddress]]) {
+        if (!addressResult.address) continue
+        try {
+          await contactModel.createContactAddress(organization.id, createdContact.id, slot, addressResult.address)
+        } catch (error) {
+          throw new Error(`Contact was created, but its ${slot} address could not be saved: ${error.message}`)
+        }
+      }
       setContactCreateOpen(false)
       await showContacts(0)
       setMessage({ type: 'success', text: 'Contact added.' })
     } catch (error) {
-      setContactCreateError(error.message || 'Could not save this contact.')
+      if (createdContact) {
+        setContactCreateOpen(false)
+        await showContacts(0)
+        setMessage({ type: 'error', text: error.message || 'Contact was created, but its address could not be saved.' })
+      } else {
+        setContactCreateError(error.message || 'Could not save this contact.')
+      }
     } finally {
       setContactSaving(false)
     }
+  }
+  function cacheUpdatedContact(contactId, updatedContact) {
+    if (!updatedContact) return
+    setActiveContact(updatedContact)
+    setContacts((current) => current.map((contact) => contact.id === contactId
+      ? { ...contact, ...updatedContact }
+      : contact))
+  }
+  async function updateContact(contactId, request) {
+    if (!organization?.id || !contactId) return
+    await contactModel.updateContact(organization.id, contactId, request)
+    const updatedContact = await contactModel.getContact(organization.id, contactId)
+    cacheUpdatedContact(contactId, updatedContact)
+    setMessage({ type: 'success', text: 'Contact information updated.' })
+    return updatedContact
+  }
+  async function updateContactAddress(contactId, slot, address) {
+    if (!organization?.id || !contactId) return
+    const currentContact = activeContact?.id === contactId
+      ? activeContact
+      : await contactModel.getContact(organization.id, contactId)
+    const field = slot === 'primary' ? 'primaryAddress' : 'secondaryAddress'
+
+    if (address === null) {
+      if (currentContact[field]) await contactModel.deleteContactAddress(organization.id, contactId, slot)
+    } else if (currentContact[field]) {
+      await contactModel.updateContactAddress(organization.id, contactId, slot, address)
+    } else {
+      await contactModel.createContactAddress(organization.id, contactId, slot, address)
+    }
+
+    const updatedContact = await contactModel.getContact(organization.id, contactId)
+    cacheUpdatedContact(contactId, updatedContact)
+    const addressName = slot === 'primary' ? 'Primary' : 'Secondary'
+    setMessage({ type: 'success', text: `${addressName} address updated.` })
+    return updatedContact
   }
   async function showSentInvitations(page = 0) {
     if (!organization?.id) return
@@ -450,11 +673,12 @@ export function useOrganizationController() {
     receivedInvitations, selectedInvitationIds, invitationError, acceptingInvitations,
     members, membersPage, membersLoading, membersError, deletingMemberId,
     contacts, contactsPage, contactsLoading, contactsError, activeContactId, activeContact, contactDetailsLoading, contactDetailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, contactCreateOpen, contactSaving, contactCreateError,
+    companies, companiesPage, companiesLoading, companiesError, companyOptions, companyOptionsLoading, companyOptionsError, companyFormOpen, activeCompany, companySaving, companyFormError, deletingCompanyId,
     teamTab, sentInvitations, sentInvitationsPage, sentInvitationsLoading, sentInvitationsError, revokingInvitationId, inviteModalOpen,
     loadWorkspace, createOrganization, inviteMember, finishInviting, signOut,
     dismissMessage, dismissInvitationMessage, dismissSentInvitationMessage,
-    showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showContacts, openContactDetails, closeContactDetails, loadContactAssignees,
-    openContactCreate, closeContactCreate, createContact, startInviting, closeInviteModal,
+    showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showContacts, showCompanies, openCompanyCreate, openCompanyEdit, closeCompanyForm, saveCompany, deleteCompany, openContactDetails, closeContactDetails, loadContactAssignees,
+    openContactCreate, closeContactCreate, createContact, updateContact, updateContactAddress, loadCompanyOptions, createCompanyForContact, startInviting, closeInviteModal,
     toggleInvitation, acceptSelectedInvitations, acceptInvitation, rejectInvitation,
   }
 }

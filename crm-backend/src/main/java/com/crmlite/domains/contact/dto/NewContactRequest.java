@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,7 +21,7 @@ public class NewContactRequest {
     @Size(max = 20, message = "Name title can't exceed 20 characters")
     private String preNameTitle;
 
-    @Size(max = 5, message = "Gender can't exceed 5 characters")
+    @Size(max = 7, message = "Gender can't exceed 7 characters")
     private String gender;
 
     private Instant birthDate;
@@ -34,15 +33,12 @@ public class NewContactRequest {
     @Size(max = 100, message = "Email can't exceed 100 characters")
     private String email;
 
+    @Size(max = 36, message = "Company ID can't exceed 36 characters")
+    private String companyId;
+
     private Map<String, Object> otherContactInfo;
 
     private List<String> notes = new ArrayList<>();
-
-    @Valid
-    private AddressRequest primaryAddress;
-
-    @Valid
-    private AddressRequest secondaryAddress;
 
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
@@ -65,6 +61,9 @@ public class NewContactRequest {
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
 
+    public String getCompanyId() { return companyId; }
+    public void setCompanyId(String companyId) { this.companyId = companyId; }
+
     public Map<String, Object> getOtherContactInfo() { return otherContactInfo; }
     public void setOtherContactInfo(Map<String, Object> otherContactInfo) { this.otherContactInfo = otherContactInfo; }
 
@@ -73,9 +72,4 @@ public class NewContactRequest {
         this.notes = notes == null ? new ArrayList<>() : new ArrayList<>(notes);
     }
 
-    public AddressRequest getPrimaryAddress() { return primaryAddress; }
-    public void setPrimaryAddress(AddressRequest primaryAddress) { this.primaryAddress = primaryAddress; }
-
-    public AddressRequest getSecondaryAddress() { return secondaryAddress; }
-    public void setSecondaryAddress(AddressRequest secondaryAddress) { this.secondaryAddress = secondaryAddress; }
 }

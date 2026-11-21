@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ArrowRight, BarChart3, Bell, Building2, CalendarDays, CheckSquare, ChevronDown, CircleHelp, ContactRound, LayoutDashboard, Mail, Plus, Settings, Sparkles, Users, UserRound, WalletCards, X } from 'lucide-react'
+import CompaniesView from './CompaniesView.jsx'
 import ContactsView from './ContactsView.jsx'
 
 function BrandIcon() {
@@ -82,15 +83,15 @@ function MembersDirectory({ organization, members, page, loading, error, deletin
 }
 
 export default function OrganizationView({ controller }) {
-  const { stage, organization, userDetails, busy, receivedInvitations, invitationError, acceptingInvitations, onboardingTab, setOnboardingTab, acceptInvitation, rejectInvitation, members, membersPage, membersLoading, membersError, deletingMemberId, contacts, contactsPage, contactsLoading, contactsError, activeContactId, activeContact, contactDetailsLoading, contactDetailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, contactCreateOpen, contactSaving, contactCreateError, teamTab, sentInvitations, sentInvitationsPage, sentInvitationsLoading, sentInvitationsError, revokingInvitationId, inviteModalOpen, loadWorkspace, createOrganization, inviteMember, finishInviting, signOut, showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showContacts, openContactDetails, closeContactDetails, loadContactAssignees, openContactCreate, closeContactCreate, createContact, startInviting, closeInviteModal } = controller
+  const { stage, organization, userDetails, busy, receivedInvitations, invitationError, acceptingInvitations, onboardingTab, setOnboardingTab, acceptInvitation, rejectInvitation, members, membersPage, membersLoading, membersError, deletingMemberId, contacts, contactsPage, contactsLoading, contactsError, activeContactId, activeContact, contactDetailsLoading, contactDetailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, contactCreateOpen, contactSaving, contactCreateError, companyOptions, companyOptionsLoading, companyOptionsError, companies, companiesPage, companiesLoading, companiesError, companyFormOpen, activeCompany, companySaving, companyFormError, deletingCompanyId, teamTab, sentInvitations, sentInvitationsPage, sentInvitationsLoading, sentInvitationsError, revokingInvitationId, inviteModalOpen, loadWorkspace, createOrganization, inviteMember, finishInviting, signOut, showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showContacts, showCompanies, openCompanyCreate, openCompanyEdit, closeCompanyForm, saveCompany, deleteCompany, openContactDetails, closeContactDetails, loadContactAssignees, openContactCreate, closeContactCreate, createContact, updateContact, updateContactAddress, loadCompanyOptions, createCompanyForContact, startInviting, closeInviteModal } = controller
   const userName = [userDetails?.firstName, userDetails?.lastName].filter(Boolean).join(' ') || userDetails?.username || 'Account'
   const userEmail = userDetails?.email || userDetails?.username || 'Signed-in user'
   const userInitials = [userDetails?.firstName, userDetails?.lastName].filter(Boolean).map((name) => name[0]).join('').slice(0, 2).toUpperCase()
     || (userDetails?.username || userDetails?.email || 'U').slice(0, 1).toUpperCase()
 
   return <main className="min-h-screen bg-[#f5f6f4] text-slate-900">
-    <div className={['home', 'team', 'contacts'].includes(stage) ? 'w-full' : 'mx-auto w-full max-w-3xl px-5 py-6'}>
-      {!['home', 'team', 'contacts'].includes(stage) && <header className="org-header"><Brand /><div className="org-header-actions"><span className="org-header-workspace">Customer workspace</span><span className="org-header-divider" /><button className="org-signout" onClick={signOut}>Sign out <ArrowRight size={15} /></button></div></header>}
+    <div className={['home', 'team', 'contacts', 'companies'].includes(stage) ? 'w-full' : 'mx-auto w-full max-w-3xl px-5 py-6'}>
+      {!['home', 'team', 'contacts', 'companies'].includes(stage) && <header className="org-header"><Brand /><div className="org-header-actions"><span className="org-header-workspace">Customer workspace</span><span className="org-header-divider" /><button className="org-signout" onClick={signOut}>Sign out <ArrowRight size={15} /></button></div></header>}
 
       {stage === 'loading' && <section className="org-card" aria-live="polite">
         <div className="eyebrow"><Sparkles size={14} /> YOUR CUSTOMER WORKSPACE</div>
@@ -141,7 +142,7 @@ export default function OrganizationView({ controller }) {
         <button className="skip-button" type="button" onClick={finishInviting}>I’ll invite people later</button>
       </section>}
 
-      {['home', 'team', 'contacts'].includes(stage) && <section className="crm-shell">
+      {['home', 'team', 'contacts', 'companies'].includes(stage) && <section className="crm-shell">
         <aside className="crm-sidebar">
           <Brand />
           <button className="workspace-picker"><span className="workspace-avatar">{(organization?.name || 'N').slice(0, 1).toUpperCase()}</span><span className="workspace-picker-copy"><strong>{organization?.name || 'Workspace'}</strong><small>CRM workspace</small></span><ChevronDown size={15} /></button>
@@ -150,7 +151,7 @@ export default function OrganizationView({ controller }) {
             <a className={stage === 'home' ? 'selected' : ''} href="#dashboard" onClick={(event) => { event.preventDefault(); showOverview() }}><LayoutDashboard size={17} /> Overview</a>
             <a href="#leads"><UserRound size={17} /> Leads <span className="nav-soon">Soon</span></a>
             <a className={stage === 'contacts' ? 'selected' : ''} href="#contacts" onClick={(event) => { event.preventDefault(); showContacts() }}><ContactRound size={17} /> Contacts</a>
-            <a href="#companies"><Building2 size={17} /> Companies <span className="nav-soon">Soon</span></a>
+            <a className={stage === 'companies' ? 'selected' : ''} href="#companies" onClick={(event) => { event.preventDefault(); showCompanies() }}><Building2 size={17} /> Companies</a>
             <a href="#deals"><WalletCards size={17} /> Deals <span className="nav-soon">Soon</span></a>
             <a href="#tasks"><CheckSquare size={17} /> Tasks <span className="nav-soon">Soon</span></a>
             <a href="#reports"><BarChart3 size={17} /> Reports <span className="nav-soon">Soon</span></a>
@@ -160,7 +161,7 @@ export default function OrganizationView({ controller }) {
         </aside>
         <div className="crm-main" id="dashboard">
           <header className="crm-topbar">
-            <div className="topbar-page"><span className="topbar-context">{organization?.name || 'Workspace'}</span><span className="topbar-divider">/</span><strong>{stage === 'team' ? 'Team' : stage === 'contacts' ? 'Contacts' : 'Overview'}</strong></div>
+            <div className="topbar-page"><span className="topbar-context">{organization?.name || 'Workspace'}</span><span className="topbar-divider">/</span><strong>{stage === 'team' ? 'Team' : stage === 'contacts' ? 'Contacts' : stage === 'companies' ? 'Companies' : 'Overview'}</strong></div>
             <div className="topbar-actions">
               <button className="icon-button" aria-label="Help"><CircleHelp size={19} /></button>
               <button className="icon-button notification-button" aria-label="Notifications"><Bell size={19} /><span className="notification-dot" /></button>
@@ -169,7 +170,7 @@ export default function OrganizationView({ controller }) {
               <button className="topbar-signout" onClick={signOut}>Sign out</button>
             </div>
           </header>
-          {stage === 'team' ? <MembersDirectory organization={organization} members={members} page={membersPage} loading={membersLoading} error={membersError} deletingMemberId={deletingMemberId} onPage={showMembers} onRemoveMember={removeMember} onInvite={startInviting} tab={teamTab} onTabChange={(tab) => tab === 'members' ? showMembers() : showSentInvitations()} invitations={sentInvitations} invitationsPage={sentInvitationsPage} invitationsLoading={sentInvitationsLoading} invitationsError={sentInvitationsError} revokingInvitationId={revokingInvitationId} onRevokeInvitation={revokeSentInvitation} onInvitationsPage={showSentInvitations} /> : stage === 'contacts' ? <ContactsView organization={organization} contacts={contacts} pageInfo={contactsPage} loading={contactsLoading} error={contactsError} activeContactId={activeContactId} activeContact={activeContact} detailsLoading={contactDetailsLoading} detailsError={contactDetailsError} contactAssignees={contactAssignees} contactAssigneesLoading={contactAssigneesLoading} contactAssigneesError={contactAssigneesError} onLoadContactAssignees={loadContactAssignees} createOpen={contactCreateOpen} saving={contactSaving} createError={contactCreateError} onOpenContact={openContactDetails} onBackToContacts={closeContactDetails} onRetryContact={() => openContactDetails(activeContactId)} onOpenCreate={openContactCreate} onCloseCreate={closeContactCreate} onCreate={createContact} onPage={(page) => showContacts(page)} onReload={() => showContacts(contactsPage.page)} /> : <div className="crm-content">
+          {stage === 'team' ? <MembersDirectory organization={organization} members={members} page={membersPage} loading={membersLoading} error={membersError} deletingMemberId={deletingMemberId} onPage={showMembers} onRemoveMember={removeMember} onInvite={startInviting} tab={teamTab} onTabChange={(tab) => tab === 'members' ? showMembers() : showSentInvitations()} invitations={sentInvitations} invitationsPage={sentInvitationsPage} invitationsLoading={sentInvitationsLoading} invitationsError={sentInvitationsError} revokingInvitationId={revokingInvitationId} onRevokeInvitation={revokeSentInvitation} onInvitationsPage={showSentInvitations} /> : stage === 'contacts' ? <ContactsView organization={organization} contacts={contacts} pageInfo={contactsPage} loading={contactsLoading} error={contactsError} activeContactId={activeContactId} activeContact={activeContact} detailsLoading={contactDetailsLoading} detailsError={contactDetailsError} contactAssignees={contactAssignees} contactAssigneesLoading={contactAssigneesLoading} contactAssigneesError={contactAssigneesError} companyOptions={companyOptions} companyOptionsLoading={companyOptionsLoading} companyOptionsError={companyOptionsError} onLoadCompanyOptions={loadCompanyOptions} onCreateCompany={createCompanyForContact} onLoadContactAssignees={loadContactAssignees} createOpen={contactCreateOpen} saving={contactSaving} createError={contactCreateError} onOpenContact={openContactDetails} onBackToContacts={closeContactDetails} onRetryContact={() => openContactDetails(activeContactId)} onUpdateContact={updateContact} onUpdateContactAddress={updateContactAddress} onOpenCreate={openContactCreate} onCloseCreate={closeContactCreate} onCreate={createContact} onPage={(page) => showContacts(page)} onReload={() => showContacts(contactsPage.page)} /> : stage === 'companies' ? <CompaniesView organization={organization} companies={companies} pageInfo={companiesPage} loading={companiesLoading} error={companiesError} companyFormOpen={companyFormOpen} activeCompany={activeCompany} saving={companySaving} formError={companyFormError} deletingCompanyId={deletingCompanyId} onOpenCreate={openCompanyCreate} onOpenEdit={openCompanyEdit} onCloseForm={closeCompanyForm} onSave={saveCompany} onDelete={deleteCompany} onPage={showCompanies} onReload={() => showCompanies(companiesPage.page)} /> : <div className="crm-content">
             <div className="dashboard-heading"><div><div className="eyebrow"><Sparkles size={14} /> YOUR CUSTOMER WORKSPACE</div><h1>Good to see you</h1><p>Here’s what’s happening with {organization?.name || 'your business'}.</p></div><button className="primary-action" type="button" onClick={() => { showContacts(); openContactCreate() }}><Plus size={16} /> Add contact</button></div>
             <div className="dashboard-cards">
               <article className="metric-card"><div className="metric-label"><span>Total contacts</span><span className="metric-icon green"><ContactRound size={17} /></span></div><strong>—</strong><small>Browse your contact directory</small></article>
