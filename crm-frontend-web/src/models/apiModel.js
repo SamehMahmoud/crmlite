@@ -110,7 +110,7 @@ async function refreshAccessToken() {
   return refreshInFlight
 }
 
-export async function apiRequest(path, { method = 'GET', payload } = {}) {
+export async function apiRequest(path, { method = 'GET', payload, contentType = 'application/json' } = {}) {
   let accessToken = getAccessToken()
   if (!isTokenExempt(path)) {
     const refreshToken = getRefreshToken()
@@ -136,7 +136,7 @@ export async function apiRequest(path, { method = 'GET', payload } = {}) {
     if (requiresCsrf) {
       Object.assign(headers, await getCsrfHeaders())
     }
-    if (payload !== undefined) headers['Content-Type'] = 'application/json'
+    if (payload !== undefined) headers['Content-Type'] = contentType
     if (!isTokenExempt(path)) {
       accessToken = getAccessToken()
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`

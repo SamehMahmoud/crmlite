@@ -125,7 +125,7 @@ function ContactTable({ contacts, onOpenContact }) {
   </div>
 }
 
-export default function ContactsView({ organization, contacts, pageInfo, loading, error, activeContactId, activeContact, detailsLoading, detailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, companyOptions, companyOptionsLoading, companyOptionsError, onLoadCompanyOptions, onCreateCompany, onLoadContactAssignees, createOpen, saving, createError, onOpenContact, onBackToContacts, onRetryContact, onUpdateContact, onUpdateContactAddress, onOpenCreate, onCloseCreate, onCreate, onPage, onReload }) {
+export default function ContactsView({ organization, contacts, pageInfo, loading, error, activeContactId, activeContact, detailsLoading, detailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, companyOptions, companyOptionsLoading, companyOptionsError, onLoadCompanyOptions, onCreateCompany, onLoadContactAssignees, createOpen, saving, createError, onOpenContact, onBackToContacts, onRetryContact, onPatchContact, onUpdateContactAddress, onOpenCreate, onCloseCreate, onCreate, onPage, onReload }) {
   const totalContacts = pageInfo?.totalElements || 0
   const currentPage = pageInfo?.page || 0
   const totalPages = pageInfo?.totalPages || 0
@@ -135,7 +135,7 @@ export default function ContactsView({ organization, contacts, pageInfo, loading
   }
 
   if (activeContactId) {
-    return <ContactDetailsView contact={activeContact} loading={detailsLoading} error={detailsError} companies={companyOptions} companiesLoading={companyOptionsLoading} companiesError={companyOptionsError} onLoadCompanies={onLoadCompanyOptions} onCreateCompany={onCreateCompany} contactAssignees={contactAssignees} contactAssigneesLoading={contactAssigneesLoading} contactAssigneesError={contactAssigneesError} onLoadContactAssignees={onLoadContactAssignees} onUpdateContact={onUpdateContact} onUpdateContactAddress={onUpdateContactAddress} onBack={onBackToContacts} onRetry={onRetryContact} />
+    return <ContactDetailsView contact={activeContact} loading={detailsLoading} error={detailsError} companies={companyOptions} companiesLoading={companyOptionsLoading} companiesError={companyOptionsError} onLoadCompanies={onLoadCompanyOptions} contactAssignees={contactAssignees} contactAssigneesLoading={contactAssigneesLoading} contactAssigneesError={contactAssigneesError} onLoadContactAssignees={onLoadContactAssignees} onPatchContact={onPatchContact} onUpdateContactAddress={onUpdateContactAddress} onBack={onBackToContacts} onRetry={onRetryContact} />
   }
 
   return <div className="crm-content">

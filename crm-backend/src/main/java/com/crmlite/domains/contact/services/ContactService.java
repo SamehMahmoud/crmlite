@@ -2,13 +2,14 @@ package com.crmlite.domains.contact.services;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import java.util.Set;
+
+import org.opentmf.commons.patch.JsonPatch;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-
 import com.crmlite.domains.auth.services.CrmUserDetails;
 import com.crmlite.domains.contact.dto.AddressRequest;
 import com.crmlite.domains.contact.dto.ContactDTO;
@@ -18,8 +19,15 @@ import com.crmlite.domains.contact.entities.Company;
 import com.crmlite.domains.contact.entities.Contact;
 import com.crmlite.domains.contact.repos.CompanyRepository;
 import com.crmlite.domains.contact.repos.ContactRepository;
-
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class ContactService {
@@ -32,11 +40,21 @@ public class ContactService {
     private final ContactRepository contactRepository;
     private final CompanyRepository companyRepository;
     private final AddressService addressService;
+    private Validator validator;
 
-    public ContactService(ContactRepository contactRepository, CompanyRepository companyRepository, AddressService addressService) {
+    private JsonMapper mapper;
+
+    public ContactService(
+        ContactRepository contactRepository
+        , CompanyRepository companyRepository
+        , AddressService addressService,
+        Validator validator
+    ) {
         this.contactRepository = contactRepository;
         this.companyRepository = companyRepository;
         this.addressService = addressService;
+        this.mapper = new JsonMapper();
+        this.validator = validator;
     }
 
     @Transactional
@@ -125,6 +143,32 @@ public class ContactService {
         Contact contact = findContact(contactId, orgId);
         applyRequest(contact, request, orgId);
         return new ContactDTO(contactRepository.save(contact));
+    }
+
+
+    @Transactional
+    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
+    public ContactDTO patchContact(String contactId, String orgId, JsonPatch patch){
+        
+            Contact existingContact = this.findContact(contactId, orgId);
+
+            NewContactRequest existingContactDTO = this.mapper.convertValue(existingContact, NewContactRequest.class);
+
+            JsonNode targetJson = this.mapper.convertValue(existingContactDTO, JsonNode.class);
+
+            JsonNode patchedJson = patch.apply(targetJson);
+
+            NewContactRequest updatedDTO = mapper.treeToValue(patchedJson, NewContactRequest.class);
+
+            Set<ConstraintViolation<NewContactRequest>> violations = this.validator.validate(updatedDTO);
+
+            if(violations != null && !violations.isEmpty()){
+                throw new ConstraintViolationException(violations);
+            }
+
+            applyRequest(existingContact, updatedDTO, orgId);
+
+            return new ContactDTO(contactRepository.save(existingContact));
     }
 
     @Transactional

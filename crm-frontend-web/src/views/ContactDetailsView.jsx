@@ -1,6 +1,5 @@
 import { ArrowLeft, CalendarDays, CalendarPlus, ContactRound, MapPin, Pencil, Plus, RotateCw, Save, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import ContactCompanyField from './ContactCompanyField.jsx'
 
 function fullName(contact) {
   return [contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Unnamed contact'
@@ -36,53 +35,131 @@ function DetailField({ label, value }) {
   return <div className="contact-detail-field"><dt>{label}</dt><dd>{displayValue(value)}</dd></div>
 }
 
-function AddressSection({ title, address }) {
-  const fields = [
-    ['Country', address?.country],
-    ['State / province', address?.state],
-    ['City', address?.city],
-    ['District', address?.district],
-    ['Street', address?.street],
-    ['Building number', address?.buildingNumber],
-    ['Floor number', address?.floorNumber],
-    ['Flat number', address?.flatNumber],
-    ['Postal code', address?.postalCode],
-    ['Latitude', address?.latitude],
-    ['Longitude', address?.longitude],
-  ]
+function InlineEditField({ label, value, onSave, type = 'text', options, inputProps = {}, fromValue = (current) => current == null ? '' : String(current), toValue = (draft) => draft.trim() || null, formatValue = displayValue, multiline = false }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const inputValue = fromValue(value)
+  const changed = draft !== inputValue
+
+  function startEditing() {
+    setDraft(inputValue)
+    setError(null)
+    setEditing(true)
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    if (!changed || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      await onSave(toValue(draft))
+      setEditing(false)
+    } catch (saveError) {
+      setError(saveError.message || `Could not update ${label.toLowerCase()}.`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <div className="contact-detail-field">
+    <dt>{label}</dt>
+    <dd>
+      {editing
+        ? <form className="contact-inline-editor" onSubmit={save}>
+          {multiline
+            ? <textarea autoFocus rows="4" value={draft} onChange={(event) => setDraft(event.target.value)} {...inputProps} />
+            : options
+              ? <select autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} {...inputProps}>{options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}</select>
+              : <input autoFocus type={type} value={draft} onChange={(event) => setDraft(event.target.value)} {...inputProps} />}
+          <div className="contact-inline-actions">
+            {changed && <button className="contact-inline-save" type="submit" disabled={saving || Boolean(inputProps.required && !draft.trim())}><Save size={14} /> {saving ? 'Saving…' : 'Save'}</button>}
+            <button className="contact-inline-cancel" type="button" onClick={() => { setEditing(false); setError(null) }} disabled={saving} aria-label={`Cancel editing ${label}`}><X size={15} /></button>
+          </div>
+          {error && <span className="contact-inline-error" role="alert">{error}</span>}
+        </form>
+        : <button className="contact-detail-value" type="button" onClick={startEditing} aria-label={`Edit ${label}`} title={`Edit ${label}`}>
+          <span>{formatValue(value)}</span><Pencil size={13} aria-hidden="true" />
+        </button>}
+    </dd>
+  </div>
+}
+
+const addressFields = [
+  ['country', 'Country', 'text', 50],
+  ['state', 'State / province', 'text', 50],
+  ['city', 'City', 'text', 100],
+  ['district', 'District', 'text', 50],
+  ['street', 'Street', 'text', 50],
+  ['buildingNumber', 'Building number', 'text', 10],
+  ['floorNumber', 'Floor number', 'text', 10],
+  ['flatNumber', 'Flat number', 'text', 10],
+  ['postalCode', 'Postal code', 'text', 20],
+  ['latitude', 'Latitude', 'number'],
+  ['longitude', 'Longitude', 'number'],
+]
+
+function addressRequest(address) {
+  return Object.fromEntries(addressFields.map(([field]) => {
+    const value = address?.[field]
+    return [field, value === '' || value === undefined ? null : value]
+  }))
+}
+
+function AddressSection({ title, contactId, slot, address, onUpdateContactAddress }) {
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState(Object.fromEntries(addressFields.map(([field]) => [field, ''])))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function updateAddress(field, value) {
+    const updated = addressRequest({ ...address, [field]: value })
+    if (!updated.country?.trim()) throw new Error('Country is required when an address is present.')
+    await onUpdateContactAddress(contactId, slot, updated)
+  }
+
+  async function createAddress(event) {
+    event.preventDefault()
+    if (!draft.country.trim()) {
+      setError('Country is required when an address is present.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      const values = Object.fromEntries(addressFields.map(([field]) => [field, draft[field] === '' ? null : field === 'latitude' || field === 'longitude' ? Number(draft[field]) : draft[field].trim()]))
+      await onUpdateContactAddress(contactId, slot, values)
+      setAdding(false)
+    } catch (saveError) {
+      setError(saveError.message || `Could not add the ${title.toLowerCase()}.`)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return <section className="contact-details-section">
     <h2><MapPin size={17} /> {title}</h2>
     {address
-      ? <dl className="contact-details-grid">{fields.map(([label, value]) => <DetailField key={label} label={label} value={value} />)}</dl>
-      : <p className="contact-detail-empty">No address added.</p>}
+      ? <dl className="contact-details-grid">{addressFields.map(([field, label, type, maxLength]) => <InlineEditField
+        key={field}
+        label={label}
+        value={address[field]}
+        type={type}
+        inputProps={maxLength ? { maxLength } : { step: 'any' }}
+        fromValue={(value) => value == null ? '' : String(value)}
+        toValue={(value) => value.trim() === '' ? null : type === 'number' ? Number(value) : value.trim()}
+        onSave={(value) => updateAddress(field, value)}
+      />)}</dl>
+      : adding
+        ? <form className="contact-address-add-form" onSubmit={createAddress}>
+          <div className="contact-form-grid">{addressFields.map(([field, label, type, maxLength]) => <label className="contact-field" key={field}><span>{label}{field === 'country' && <small>Required</small>}</span><input type={type} maxLength={maxLength} step={type === 'number' ? 'any' : undefined} value={draft[field]} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} required={field === 'country'} /></label>)}</div>
+          {error && <div className="notice error" role="alert">{error}</div>}
+          <div className="contact-inline-actions"><button className="contact-inline-save" type="submit" disabled={saving}><Save size={14} /> {saving ? 'Saving…' : 'Save address'}</button><button className="contact-inline-cancel" type="button" onClick={() => { setAdding(false); setError(null) }} disabled={saving}>Cancel</button></div>
+        </form>
+        : <div className="contact-address-empty"><p className="contact-detail-empty">No address added.</p><button className="contact-inline-add" type="button" onClick={() => setAdding(true)}><Plus size={14} /> Add address</button></div>}
   </section>
-}
-
-const addressInputFields = [
-  ['country', 'Country', 50],
-  ['state', 'State / province', 50],
-  ['city', 'City', 100],
-  ['district', 'District', 50],
-  ['street', 'Street', 50],
-  ['buildingNumber', 'Building number', 10],
-  ['floorNumber', 'Floor number', 10],
-  ['flatNumber', 'Flat number', 10],
-  ['postalCode', 'Postal code', 20],
-]
-
-function AddressEditorFields({ title, prefix, address, disabled }) {
-  return <fieldset className="contact-form-section" disabled={disabled}>
-    <legend>{title}</legend>
-    <div className="contact-form-grid">
-      {addressInputFields.map(([name, label, maxLength]) => <label className="contact-field" key={name}>
-        <span>{label}{name === 'country' && <small>Required if address is filled</small>}</span>
-        <input name={`${prefix}.${name}`} maxLength={maxLength} defaultValue={address?.[name] ?? ''} />
-      </label>)}
-      <label className="contact-field"><span>Latitude</span><input name={`${prefix}.latitude`} type="number" step="any" defaultValue={address?.latitude ?? ''} /></label>
-      <label className="contact-field"><span>Longitude</span><input name={`${prefix}.longitude`} type="number" step="any" defaultValue={address?.longitude ?? ''} /></label>
-    </div>
-  </fieldset>
 }
 
 function otherContactInfoText(otherContactInfo) {
@@ -103,172 +180,6 @@ function parseOtherContactInfo(value) {
     result[line.slice(0, separator).trim()] = line.slice(separator + 1).trim()
   }
   return result
-}
-
-function createAddressValue(data, prefix, currentAddress) {
-  const fields = [...addressInputFields.map(([name]) => name), 'latitude', 'longitude']
-  const values = Object.fromEntries(fields.map((field) => [field, String(data.get(`${prefix}.${field}`) || '').trim()]))
-  const hasValues = Object.values(values).some(Boolean)
-  if (!currentAddress && !hasValues) return undefined
-  if (currentAddress && !hasValues) return null
-  if (!values.country) {
-    throw new Error(`Add a country to the ${prefix === 'primaryAddress' ? 'primary' : 'secondary'} address.`)
-  }
-
-  const changed = fields.some((field) => {
-    const current = currentAddress?.[field] === null || currentAddress?.[field] === undefined
-      ? ''
-      : String(currentAddress[field])
-    return values[field] !== current
-  })
-  if (!changed) return undefined
-
-  return Object.fromEntries(fields.map((field) => [
-    field,
-    values[field] === '' ? null : ['latitude', 'longitude'].includes(field) ? Number(values[field]) : values[field],
-  ]))
-}
-
-function ContactEditView({ contact, companies, companiesLoading, companiesError, onLoadCompanies, onCreateCompany, onCancel, onSave, onSaveAddress }) {
-  const [savingSection, setSavingSection] = useState(null)
-  const [formErrors, setFormErrors] = useState({})
-  const [savedSections, setSavedSections] = useState({})
-  const companyIdFromContact = contact.companyId ?? contact.company?.id ?? ''
-  const companyFromContact = companyIdFromContact
-    ? {
-      id: companyIdFromContact,
-      name: contact.company?.name
-        || contact.companyName
-        || companies.find((company) => company.id === companyIdFromContact)?.name
-        || 'Current company',
-    }
-    : null
-  const [companyId, setCompanyId] = useState(companyIdFromContact)
-  const busySaving = Boolean(savingSection)
-  const currentGenderValue = genderOptionValue(contact.gender)
-  const currentGenderIsKnown = Boolean(currentGenderValue)
-
-  async function saveSection(section, save) {
-    setSavingSection(section)
-    setFormErrors((current) => ({ ...current, [section]: null }))
-    setSavedSections((current) => ({ ...current, [section]: null }))
-    try {
-      await save()
-      setSavedSections((current) => ({ ...current, [section]: 'Saved.' }))
-    } catch (error) {
-      setFormErrors((current) => ({ ...current, [section]: error.message || 'Could not save these changes.' }))
-    } finally {
-      setSavingSection(null)
-    }
-  }
-
-  function submitContactInformation(event) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    let otherContactInfo
-    try {
-      otherContactInfo = parseOtherContactInfo(String(data.get('otherContactInfo') || ''))
-    } catch (error) {
-      setFormErrors((current) => ({ ...current, contact: error.message }))
-      return
-    }
-    const notes = String(data.get('notes') || '').split(/\r?\n/).map((note) => note.trim()).filter(Boolean)
-    const selectedGender = String(data.get('gender') || '')
-    const unknownExistingGender = contact.gender && !currentGenderIsKnown ? contact.gender : null
-    const payload = {
-      firstName: String(data.get('firstName') || '').trim() || null,
-      lastName: String(data.get('lastName') || '').trim(),
-      preNameTitle: String(data.get('preNameTitle') || '').trim() || null,
-      gender: selectedGender || unknownExistingGender,
-      birthDate: data.get('birthDate') ? `${data.get('birthDate')}T00:00:00Z` : null,
-      companyId: String(data.get('companyId') || '').trim() || null,
-      email: String(data.get('email') || '').trim() || null,
-      phone: String(data.get('phone') || '').trim() || null,
-      otherContactInfo: Object.keys(otherContactInfo).length ? otherContactInfo : null,
-      notes,
-    }
-    void saveSection('contact', () => onSave(contact.id, payload))
-  }
-
-  function submitAddress(event, slot, prefix) {
-    event.preventDefault()
-    let address
-    try {
-      address = createAddressValue(new FormData(event.currentTarget), prefix, contact[prefix])
-    } catch (error) {
-      setFormErrors((current) => ({ ...current, [slot]: error.message }))
-      return
-    }
-    if (address === undefined) {
-      setFormErrors((current) => ({ ...current, [slot]: null }))
-      setSavedSections((current) => ({ ...current, [slot]: 'No changes to save.' }))
-      return
-    }
-    void saveSection(slot, () => onSaveAddress(contact.id, slot, address))
-  }
-
-  function saveControls(section, showCancelEdit = false) {
-    return <>
-      {formErrors[section] && <div role="alert" className="notice error contact-create-error">{formErrors[section]}</div>}
-      {savedSections[section] && <p className="contact-save-status" role="status">{savedSections[section]}</p>}
-      <div className="contact-create-actions">{showCancelEdit && <button className="invite-cancel" type="button" onClick={onCancel} disabled={busySaving}>Cancel edit</button>}<button className="primary-action" type="submit" disabled={busySaving}><Save size={16} /> {savingSection === section ? 'Saving…' : 'Save changes'}</button></div>
-    </>
-  }
-
-  return <div className="crm-content contact-create-screen contact-edit-screen">
-    <button className="contact-back-button" type="button" onClick={onCancel} disabled={busySaving}><ArrowLeft size={17} /> Back to contact</button>
-    <header className="contact-create-heading">
-      <div className="eyebrow"><ContactRound size={14} /> CONTACTS</div>
-      <h1>Edit contact</h1>
-      <p>Save contact information and each address separately.</p>
-    </header>
-    <div className="contact-create-form">
-      <form className="contact-info-form" onSubmit={submitContactInformation}>
-        <section className="contact-create-panel" aria-labelledby="edit-contact-info-title">
-          <div className="contact-create-panel-heading"><h2 id="edit-contact-info-title">Contact information</h2><p>Update the person's name and ways to reach them.</p></div>
-          <fieldset className="contact-edit-fields" disabled={busySaving}>
-            <div className="contact-form-grid">
-              <label className="contact-field"><span>First name</span><input name="firstName" maxLength="50" autoComplete="given-name" defaultValue={contact.firstName ?? ''} /></label>
-              <label className="contact-field"><span>Last name</span><input name="lastName" maxLength="50" autoComplete="family-name" defaultValue={contact.lastName ?? ''} required /></label>
-              <label className="contact-field"><span>Title</span><input name="preNameTitle" maxLength="20" autoComplete="honorific-prefix" defaultValue={contact.preNameTitle ?? ''} /></label>
-              <label className="contact-field"><span>Gender <small>{currentGenderIsKnown || !contact.gender ? 'Optional' : 'Choose Male or Female to replace the saved value'}</small></span><select name="gender" defaultValue={currentGenderValue}>
-                <option value="">Select gender</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select></label>
-              <label className="contact-field"><span>Birth date</span><input name="birthDate" type="date" defaultValue={contact.birthDate ? String(contact.birthDate).slice(0, 10) : ''} /></label>
-              <label className="contact-field"><span>Email</span><input name="email" type="email" maxLength="100" autoComplete="email" defaultValue={contact.email ?? ''} /></label>
-              <label className="contact-field"><span>Phone</span><input name="phone" type="tel" maxLength="40" autoComplete="tel" defaultValue={contact.phone ?? ''} /></label>
-              <ContactCompanyField companies={companies} selectedCompany={companyFromContact} loading={companiesLoading} error={companiesError} value={companyId} disabled={busySaving} onChange={setCompanyId} onLoadCompanies={onLoadCompanies} onCreateCompany={onCreateCompany} />
-            </div>
-          </fieldset>
-        </section>
-        <section className="contact-create-panel" aria-labelledby="edit-contact-extra-title">
-          <div className="contact-create-panel-heading"><h2 id="edit-contact-extra-title">Additional details</h2><p>These details are saved with the Contact information button below.</p></div>
-          <fieldset className="contact-edit-fields" disabled={busySaving}>
-            <div className="contact-create-extras-grid">
-              <label className="contact-field"><span>Other contact information <small>One item per line: Label: value</small></span><textarea name="otherContactInfo" rows="4" defaultValue={otherContactInfoText(contact.otherContactInfo)} placeholder={'LinkedIn: https://…\nWork email: name@company.com'} /></label>
-              <label className="contact-field"><span>Notes <small>One note per line</small></span><textarea name="notes" rows="4" defaultValue={Array.isArray(contact.notes) ? contact.notes.join('\n') : ''} placeholder="Add context or follow-ups…" /></label>
-            </div>
-          </fieldset>
-        </section>
-        {saveControls('contact', true)}
-      </form>
-      <section className="contact-create-panel" aria-labelledby="edit-contact-address-title">
-        <div className="contact-create-panel-heading"><h2 id="edit-contact-address-title">Addresses</h2><p>Save each address separately. Add a country when entering address details.</p></div>
-        <div className="contact-address-sections">
-          <form className="contact-address-editor" onSubmit={(event) => submitAddress(event, 'primary', 'primaryAddress')}>
-            <AddressEditorFields title="Primary address" prefix="primaryAddress" address={contact.primaryAddress} disabled={busySaving} />
-            {saveControls('primary')}
-          </form>
-          <form className="contact-address-editor" onSubmit={(event) => submitAddress(event, 'secondary', 'secondaryAddress')}>
-            <AddressEditorFields title="Secondary address" prefix="secondaryAddress" address={contact.secondaryAddress} disabled={busySaving} />
-            {saveControls('secondary')}
-          </form>
-        </div>
-      </section>
-    </div>
-  </div>
 }
 
 function AddActivityModal({ assignees, assigneesLoading, assigneesError, onLoadAssignees, onClose, onAdd }) {
@@ -322,10 +233,9 @@ function formatActivityTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 }
 
-export default function ContactDetailsView({ contact, loading, error, companies = [], companiesLoading = false, companiesError, onLoadCompanies, onCreateCompany, contactAssignees = [], contactAssigneesLoading = false, contactAssigneesError, onLoadContactAssignees, onUpdateContact, onUpdateContactAddress, onBack, onRetry }) {
+export default function ContactDetailsView({ contact, loading, error, companies = [], companiesLoading = false, companiesError, onLoadCompanies, contactAssignees = [], contactAssigneesLoading = false, contactAssigneesError, onLoadContactAssignees, onPatchContact, onUpdateContactAddress, onBack, onRetry }) {
   const [activityModalOpen, setActivityModalOpen] = useState(false)
   const [activities, setActivities] = useState([])
-  const [editing, setEditing] = useState(false)
 
   if (loading) {
     return <div className="crm-content contact-detail-screen"><button className="contact-back-button" type="button" onClick={onBack}><ArrowLeft size={17} /> Back to contacts</button><div className="members-loading" role="status">Loading contact…</div></div>
@@ -338,19 +248,17 @@ export default function ContactDetailsView({ contact, loading, error, companies 
     </div>
   }
 
-  if (editing) {
-    return <ContactEditView contact={contact} companies={companies} companiesLoading={companiesLoading} companiesError={companiesError} onLoadCompanies={onLoadCompanies} onCreateCompany={onCreateCompany} onSave={onUpdateContact} onSaveAddress={onUpdateContactAddress} onCancel={() => setEditing(false)} />
-  }
-
   const name = fullName(contact)
   const notes = Array.isArray(contact.notes) ? contact.notes.filter((note) => typeof note === 'string' && note.trim()) : []
-  const otherInfo = contact.otherContactInfo && typeof contact.otherContactInfo === 'object'
-    ? Object.entries(contact.otherContactInfo)
-    : []
   const companyName = contact.companyName
     || contact.company?.name
     || companies.find((company) => company.id === (contact.companyId ?? contact.company?.id))?.name
     || (contact.companyId || contact.company?.id ? 'Company' : null)
+  const companyId = contact.companyId ?? contact.company?.id ?? ''
+  const companyOptionsForContact = [...companies]
+  if (companyId && !companyOptionsForContact.some((company) => company.id === companyId)) {
+    companyOptionsForContact.push({ id: companyId, name: companyName || 'Current company' })
+  }
 
   function openActivityModal() {
     setActivityModalOpen(true)
@@ -386,7 +294,6 @@ export default function ContactDetailsView({ contact, loading, error, companies 
       <span className="contact-profile-avatar"><ContactRound size={23} /></span>
       <div className="contact-profile-copy"><div className="eyebrow">CONTACT DETAILS</div><h1>{name}</h1><p>{contact.preNameTitle || 'Contact'}</p></div>
       <div className="contact-profile-actions">
-        <button className="contact-edit-button" type="button" onClick={() => setEditing(true)}><Pencil size={16} /> Edit contact</button>
         <button className="activity-add-button" type="button" onClick={openActivityModal}><CalendarPlus size={16} /> Add activity</button>
       </div>
     </section>
@@ -394,17 +301,18 @@ export default function ContactDetailsView({ contact, loading, error, companies 
     <section className="contact-details-section">
       <h2>Contact information</h2>
       <dl className="contact-details-grid">
-        <DetailField label="First name" value={contact.firstName} />
-        <DetailField label="Last name" value={contact.lastName} />
-        <DetailField label="Title" value={contact.preNameTitle} />
-        <DetailField label="Gender" value={genderDisplayValue(contact.gender)} />
-        <DetailField label="Birth date" value={formatDate(contact.birthDate)} />
-        <DetailField label="Email" value={contact.email} />
-        <DetailField label="Phone" value={contact.phone} />
-        <DetailField label="Company" value={companyName} />
+        <InlineEditField label="First name" value={contact.firstName} inputProps={{ maxLength: 50, autoComplete: 'given-name' }} onSave={(value) => onPatchContact(contact.id, '/firstName', value)} />
+        <InlineEditField label="Last name" value={contact.lastName} inputProps={{ maxLength: 50, autoComplete: 'family-name', required: true }} toValue={(value) => value.trim()} onSave={(value) => onPatchContact(contact.id, '/lastName', value)} />
+        <InlineEditField label="Title" value={contact.preNameTitle} inputProps={{ maxLength: 20, autoComplete: 'honorific-prefix' }} onSave={(value) => onPatchContact(contact.id, '/preNameTitle', value)} />
+        <InlineEditField label="Gender" value={contact.gender} options={[[ '', 'Select gender' ], [ 'Male', 'Male' ], [ 'Female', 'Female' ]]} fromValue={genderOptionValue} toValue={(value) => value || null} formatValue={(value) => displayValue(genderDisplayValue(value))} onSave={(value) => onPatchContact(contact.id, '/gender', value)} />
+        <InlineEditField label="Birth date" value={contact.birthDate} type="date" fromValue={(value) => value ? String(value).slice(0, 10) : ''} toValue={(value) => value ? `${value}T00:00:00Z` : null} formatValue={formatDate} onSave={(value) => onPatchContact(contact.id, '/birthDate', value)} />
+        <InlineEditField label="Email" value={contact.email} type="email" inputProps={{ maxLength: 100, autoComplete: 'email' }} onSave={(value) => onPatchContact(contact.id, '/email', value)} />
+        <InlineEditField label="Phone" value={contact.phone} type="tel" inputProps={{ maxLength: 40, autoComplete: 'tel' }} onSave={(value) => onPatchContact(contact.id, '/phone', value)} />
+        <InlineEditField label="Company" value={companyId} options={[[ '', 'No company' ], ...companyOptionsForContact.map((company) => [company.id, company.name])]} inputProps={{ onFocus: () => { if (!companies.length && !companiesLoading) onLoadCompanies?.() } }} formatValue={() => displayValue(companyName)} toValue={(value) => value || null} onSave={(value) => onPatchContact(contact.id, '/companyId', value)} />
         <DetailField label="Created by" value={contact.createdBy} />
         <DetailField label="Created at" value={formatDate(contact.createdAt, true)} />
       </dl>
+      {companiesError && <p className="contact-company-error" role="alert">{companiesError} <button className="contact-company-retry" type="button" onClick={onLoadCompanies}>Retry</button></p>}
     </section>
 
     <section className="contact-details-section">
@@ -423,22 +331,18 @@ export default function ContactDetailsView({ contact, loading, error, companies 
     </section>
 
     <div className="contact-address-sections">
-      <AddressSection title="Primary address" address={contact.primaryAddress} />
-      <AddressSection title="Secondary address" address={contact.secondaryAddress} />
+      <AddressSection title="Primary address" contactId={contact.id} slot="primary" address={contact.primaryAddress} onUpdateContactAddress={onUpdateContactAddress} />
+      <AddressSection title="Secondary address" contactId={contact.id} slot="secondary" address={contact.secondaryAddress} onUpdateContactAddress={onUpdateContactAddress} />
     </div>
 
     <section className="contact-details-section">
       <h2>Notes</h2>
-      {notes.length
-        ? <ul className="contact-detail-notes">{notes.map((note, index) => <li key={`${contact.id}-detail-note-${index}`}>{note}</li>)}</ul>
-        : <p className="contact-detail-empty">No notes added.</p>}
+      <dl className="contact-details-grid"><InlineEditField label="Notes" value={notes.join('\n')} multiline formatValue={(value) => value || 'No notes added.'} toValue={(value) => value.split(/\r?\n/).map((note) => note.trim()).filter(Boolean)} onSave={(value) => onPatchContact(contact.id, '/notes', value)} /></dl>
     </section>
 
     <section className="contact-details-section">
       <h2>Other contact information</h2>
-      {otherInfo.length
-        ? <dl className="contact-details-grid">{otherInfo.map(([label, value]) => <DetailField key={label} label={label} value={value} />)}</dl>
-        : <p className="contact-detail-empty">No additional contact information.</p>}
+      <dl className="contact-details-grid"><InlineEditField label="Additional information" value={otherContactInfoText(contact.otherContactInfo)} multiline formatValue={(value) => value || 'No additional contact information.'} toValue={(value) => { const result = parseOtherContactInfo(value); return Object.keys(result).length ? result : null }} onSave={(value) => onPatchContact(contact.id, '/otherContactInfo', value)} /></dl>
     </section>
     {activityModalOpen && <AddActivityModal assignees={contactAssignees} assigneesLoading={contactAssigneesLoading} assigneesError={contactAssigneesError} onLoadAssignees={onLoadContactAssignees} onClose={() => setActivityModalOpen(false)} onAdd={addActivity} />}
   </div>

@@ -9,6 +9,19 @@ function normalizeContact(contact) {
   }
 }
 
+const patchableContactFields = new Set([
+  '/firstName',
+  '/lastName',
+  '/preNameTitle',
+  '/gender',
+  '/birthDate',
+  '/phone',
+  '/email',
+  '/companyId',
+  '/otherContactInfo',
+  '/notes',
+])
+
 export const contactModel = {
   async getContacts(organizationId, page = 0, pageSize = 12) {
     const query = new URLSearchParams({ page, pageSize })
@@ -32,10 +45,14 @@ export const contactModel = {
       payload: contact,
     })
   },
-  updateContact(organizationId, contactId, contact) {
+  patchContact(organizationId, contactId, operations) {
+    if (!Array.isArray(operations) || operations.length === 0 || operations.some((operation) => operation?.op !== 'replace' || !patchableContactFields.has(operation.path))) {
+      throw new Error('Only editable contact fields can be changed.')
+    }
     return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/contacts/${encodeURIComponent(contactId)}`, {
-      method: 'PUT',
-      payload: contact,
+      method: 'PATCH',
+      contentType: 'application/json-patch+json',
+      payload: operations,
     })
   },
   getContactAddress(organizationId, contactId, slot) {

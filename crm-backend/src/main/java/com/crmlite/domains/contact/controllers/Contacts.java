@@ -1,6 +1,7 @@
 package com.crmlite.domains.contact.controllers;
 
 
+import org.opentmf.commons.patch.JsonPatch;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -23,6 +25,7 @@ import com.crmlite.domains.contact.dto.ContactDTO;
 import com.crmlite.domains.contact.dto.ContactPageDTO;
 import com.crmlite.domains.contact.dto.NewContactRequest;
 import com.crmlite.domains.contact.services.ContactService;
+
 
 import jakarta.validation.Valid;
 
@@ -80,6 +83,7 @@ public class Contacts {
         return ResponseEntity.ok(contactService.updateContact(contactId, request, organizationId));
     }
 
+
     @DeleteMapping("/{contactId}")
     public ResponseEntity<Void> deleteContact(
             @PathVariable String organizationId,
@@ -88,4 +92,18 @@ public class Contacts {
         contactService.deleteContact(contactId, organizationId);
         return ResponseEntity.noContent().build();
     }
+
+
+    @PatchMapping("/{contactId}")
+    public ResponseEntity<ContactDTO> patchContact(
+            @PathVariable String organizationId,
+            @PathVariable String contactId,
+            @RequestBody String patchRow){
+
+            JsonPatch patchObject = JsonPatch.fromJson(patchRow);
+            
+            return ResponseEntity.ok(contactService.patchContact(contactId, organizationId, patchObject));
+           
+    }
+
 }

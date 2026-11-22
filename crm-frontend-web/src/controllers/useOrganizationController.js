@@ -564,12 +564,12 @@ export function useOrganizationController() {
       ? { ...contact, ...updatedContact }
       : contact))
   }
-  async function updateContact(contactId, request) {
+  async function patchContact(contactId, path, value) {
     if (!organization?.id || !contactId) return
-    await contactModel.updateContact(organization.id, contactId, request)
+    await contactModel.patchContact(organization.id, contactId, [{ op: 'replace', path, value }])
     const updatedContact = await contactModel.getContact(organization.id, contactId)
     cacheUpdatedContact(contactId, updatedContact)
-    setMessage({ type: 'success', text: 'Contact information updated.' })
+    setMessage({ type: 'success', text: 'Contact field updated.' })
     return updatedContact
   }
   async function updateContactAddress(contactId, slot, address) {
@@ -678,7 +678,7 @@ export function useOrganizationController() {
     loadWorkspace, createOrganization, inviteMember, finishInviting, signOut,
     dismissMessage, dismissInvitationMessage, dismissSentInvitationMessage,
     showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showContacts, showCompanies, openCompanyCreate, openCompanyEdit, closeCompanyForm, saveCompany, deleteCompany, openContactDetails, closeContactDetails, loadContactAssignees,
-    openContactCreate, closeContactCreate, createContact, updateContact, updateContactAddress, loadCompanyOptions, createCompanyForContact, startInviting, closeInviteModal,
+    openContactCreate, closeContactCreate, createContact, patchContact, updateContactAddress, loadCompanyOptions, createCompanyForContact, startInviting, closeInviteModal,
     toggleInvitation, acceptSelectedInvitations, acceptInvitation, rejectInvitation,
   }
 }
