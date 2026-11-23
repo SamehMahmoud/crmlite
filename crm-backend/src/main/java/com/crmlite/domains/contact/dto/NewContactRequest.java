@@ -21,6 +21,9 @@ public class NewContactRequest {
     @Size(max = 20, message = "Name title can't exceed 20 characters")
     private String preNameTitle;
 
+    @Size(max = 100, message = "Job title can't exceed 100 characters")
+    private String jobTitle;
+
     @Size(max = 7, message = "Gender can't exceed 7 characters")
     private String gender;
 
@@ -48,6 +51,9 @@ public class NewContactRequest {
 
     public String getPreNameTitle() { return preNameTitle; }
     public void setPreNameTitle(String preNameTitle) { this.preNameTitle = preNameTitle; }
+
+    public String getJobTitle() { return jobTitle; }
+    public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
 
     public String getGender() { return gender; }
     public void setGender(String gender) { this.gender = gender; }

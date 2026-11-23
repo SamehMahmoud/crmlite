@@ -20,6 +20,7 @@ public class ContactDTO {
     private final String email;
     private final String companyId;
     private final String companyName;
+    private final String jobTitle;
     private final Map<String, Object> otherContactInfo;
     private final List<String> notes;
     private final String orgId;
@@ -44,6 +45,7 @@ public class ContactDTO {
         this.orgId = contact.getOrgId();
         this.createdBy = contact.getCreatedBy();
         this.createdAt = contact.getCreatedAt();
+        this.jobTitle = contact.getJobTitle();
     }
 
     public String getId() { return id; }
@@ -61,4 +63,7 @@ public class ContactDTO {
     public String getOrgId() { return orgId; }
     public String getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getJobTitle() {
+        return jobTitle;
+    }
 }

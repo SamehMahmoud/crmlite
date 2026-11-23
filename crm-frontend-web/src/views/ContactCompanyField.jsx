@@ -13,7 +13,7 @@ const companyFields = [
   ['website', 'Website', 100],
 ]
 
-function CompanyQuickCreateModal({ onClose, onCreate }) {
+export function CompanyQuickCreateModal({ onClose, onCreate }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 

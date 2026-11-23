@@ -13,6 +13,7 @@ const patchableContactFields = new Set([
   '/firstName',
   '/lastName',
   '/preNameTitle',
+  '/jobTitle',
   '/gender',
   '/birthDate',
   '/phone',

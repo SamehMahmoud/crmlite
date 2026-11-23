@@ -39,6 +39,7 @@ function ContactCreateView({ busy, error, onClose, onSubmit, companies, companie
           <label className="contact-field"><span>First name</span><input name="firstName" maxLength="50" autoComplete="given-name" /></label>
           <label className="contact-field"><span>Last name</span><input name="lastName" maxLength="50" autoComplete="family-name" required /></label>
           <label className="contact-field"><span>Title</span><input name="preNameTitle" maxLength="20" placeholder="e.g. Dr., Ms., Prof." autoComplete="honorific-prefix" /></label>
+          <label className="contact-field"><span>Job title</span><input name="jobTitle" maxLength="100" placeholder="e.g. Operations Director" autoComplete="organization-title" /></label>
           <label className="contact-field"><span>Gender <small>Optional</small></span><select name="gender" defaultValue=""><option value="">Select gender</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
           <label className="contact-field"><span>Birth date</span><input name="birthDate" type="date" /></label>
           <label className="contact-field"><span>Email</span><input name="email" type="email" maxLength="100" autoComplete="email" /></label>
@@ -67,11 +68,15 @@ function ContactCreateView({ busy, error, onClose, onSubmit, companies, companie
 }
 
 function fullName(contact) {
-  return [contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Unnamed contact'
+  return [contact.preNameTitle, contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Unnamed contact'
 }
 
 function phoneHref(phone) {
   return `tel:${phone.replace(/[^\d+*#,;]/g, '')}`
+}
+
+function contactSubtitle(contact) {
+  return [contact.jobTitle, contact.companyName].filter(Boolean).join(' · ')
 }
 
 function ContactCard({ contact, onOpenContact }) {
@@ -90,7 +95,7 @@ function ContactCard({ contact, onOpenContact }) {
   }}>
     <header className="contact-card-header">
       <span className="contact-avatar">{initials || '?'}</span>
-      <div className="contact-card-name"><h3>{name}</h3><span>{contact.preNameTitle || 'Contact'}</span></div>
+      <div className="contact-card-name"><h3>{name}</h3><span>{contactSubtitle(contact) || 'Contact'}</span></div>
     </header>
     <div className="contact-card-summary">
       <span>{contact.email ? <><a href={`mailto:${contact.email}`} aria-label={`Email ${name}`}><Mail size={15} /></a>{contact.email}</> : 'No email'}</span>
@@ -115,7 +120,7 @@ function ContactTable({ contacts, onOpenContact }) {
             onOpenContact(contact.id)
           }
         }}>
-          <td><div className="contact-table-identity"><span className="contact-avatar">{initials || '?'}</span><span><strong>{name}</strong><small>{contact.preNameTitle || 'Contact'}</small></span></div></td>
+            <td><div className="contact-table-identity"><span className="contact-avatar">{initials || '?'}</span><span><strong>{name}</strong><small>{contactSubtitle(contact) || 'Contact'}</small></span></div></td>
           <td>{contact.companyName || <span className="contact-table-muted">—</span>}</td>
           <td>{contact.email ? <span className="contact-table-email"><a href={`mailto:${contact.email}`} aria-label={`Email ${name}`} onClick={(event) => event.stopPropagation()}><Mail size={16} /></a><span>{contact.email}</span></span> : <span className="contact-table-muted">—</span>}</td>
           <td>{contact.phone ? <span className="contact-table-phone"><a href={phoneHref(contact.phone)} aria-label={`Call ${name}`} onClick={(event) => event.stopPropagation()}><Phone size={16} /></a><span>{contact.phone}</span></span> : <span className="contact-table-muted">—</span>}</td>
@@ -135,7 +140,7 @@ export default function ContactsView({ organization, contacts, pageInfo, loading
   }
 
   if (activeContactId) {
-    return <ContactDetailsView contact={activeContact} loading={detailsLoading} error={detailsError} companies={companyOptions} companiesLoading={companyOptionsLoading} companiesError={companyOptionsError} onLoadCompanies={onLoadCompanyOptions} contactAssignees={contactAssignees} contactAssigneesLoading={contactAssigneesLoading} contactAssigneesError={contactAssigneesError} onLoadContactAssignees={onLoadContactAssignees} onPatchContact={onPatchContact} onUpdateContactAddress={onUpdateContactAddress} onBack={onBackToContacts} onRetry={onRetryContact} />
+    return <ContactDetailsView contact={activeContact} loading={detailsLoading} error={detailsError} companies={companyOptions} companiesLoading={companyOptionsLoading} companiesError={companyOptionsError} onLoadCompanies={onLoadCompanyOptions} onCreateCompany={onCreateCompany} contactAssignees={contactAssignees} contactAssigneesLoading={contactAssigneesLoading} contactAssigneesError={contactAssigneesError} onLoadContactAssignees={onLoadContactAssignees} onPatchContact={onPatchContact} onUpdateContactAddress={onUpdateContactAddress} onBack={onBackToContacts} onRetry={onRetryContact} />
   }
 
   return <div className="crm-content">

@@ -1,19 +1,14 @@
 package com.crmlite.domains.lead.entities;
 
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 @Entity
 @Table(name = "LEAD")
@@ -36,6 +31,18 @@ public class Lead {
     @Column(name = "job_title", length = 100)
     private String jobTitle;
 
+    @Column(name = "company_name", length = 100)
+    private String companyName;
+
+    @Column(name = "phone", length = 100)
+    private String phone;
+    
+    @Column(name = "email", length = 100)
+    private String email;
+
+    @Column(name = "website", length = 100)
+    private String website;
+
     @Column(name = "created_by", length = 36)
     private String createdBy;
 
@@ -46,9 +53,6 @@ public class Lead {
     @Column(name = "source_type", nullable = false, length = 30)
     private LeadSourceType sourceType;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "contact_info", nullable = false, columnDefinition = "jsonb")
-    private List<LeadContactPoint> contactInfo = new ArrayList<>();
 
     public Lead() {
     }
@@ -77,8 +81,39 @@ public class Lead {
     public LeadSourceType getSourceType() { return sourceType; }
     public void setSourceType(LeadSourceType sourceType) { this.sourceType = sourceType; }
 
-    public List<LeadContactPoint> getContactInfo() { return contactInfo; }
-    public void setContactInfo(List<LeadContactPoint> contactInfo) { this.contactInfo = contactInfo; }
+    
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public void setWebsite(String website) {
+        this.website = website;
+    }
 
     @PrePersist
     protected void onPrePresist() {
@@ -90,9 +125,6 @@ public class Lead {
         }
         if (createdAt == null) {
             createdAt = Instant.now();
-        }
-        if (contactInfo == null) {
-            contactInfo = new ArrayList<>();
         }
     }
 }

@@ -1,8 +1,9 @@
 import { ArrowLeft, CalendarDays, CalendarPlus, ContactRound, MapPin, Pencil, Plus, RotateCw, Save, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { CompanyQuickCreateModal } from './ContactCompanyField.jsx'
 
 function fullName(contact) {
-  return [contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Unnamed contact'
+  return [contact.preNameTitle, contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Unnamed contact'
 }
 
 function genderOptionValue(value) {
@@ -35,7 +36,7 @@ function DetailField({ label, value }) {
   return <div className="contact-detail-field"><dt>{label}</dt><dd>{displayValue(value)}</dd></div>
 }
 
-function InlineEditField({ label, value, onSave, type = 'text', options, inputProps = {}, fromValue = (current) => current == null ? '' : String(current), toValue = (draft) => draft.trim() || null, formatValue = displayValue, multiline = false }) {
+function InlineEditField({ label, value, onSave, type = 'text', options, inputProps = {}, fromValue = (current) => current == null ? '' : String(current), toValue = (draft) => draft.trim() || null, formatValue = displayValue, multiline = false, footerAction = null }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
@@ -74,6 +75,7 @@ function InlineEditField({ label, value, onSave, type = 'text', options, inputPr
             : options
               ? <select autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} {...inputProps}>{options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}</select>
               : <input autoFocus type={type} value={draft} onChange={(event) => setDraft(event.target.value)} {...inputProps} />}
+          {footerAction}
           <div className="contact-inline-actions">
             {changed && <button className="contact-inline-save" type="submit" disabled={saving || Boolean(inputProps.required && !draft.trim())}><Save size={14} /> {saving ? 'Saving…' : 'Save'}</button>}
             <button className="contact-inline-cancel" type="button" onClick={() => { setEditing(false); setError(null) }} disabled={saving} aria-label={`Cancel editing ${label}`}><X size={15} /></button>
@@ -233,8 +235,9 @@ function formatActivityTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 }
 
-export default function ContactDetailsView({ contact, loading, error, companies = [], companiesLoading = false, companiesError, onLoadCompanies, contactAssignees = [], contactAssigneesLoading = false, contactAssigneesError, onLoadContactAssignees, onPatchContact, onUpdateContactAddress, onBack, onRetry }) {
+export default function ContactDetailsView({ contact, loading, error, companies = [], companiesLoading = false, companiesError, onLoadCompanies, onCreateCompany, contactAssignees = [], contactAssigneesLoading = false, contactAssigneesError, onLoadContactAssignees, onPatchContact, onUpdateContactAddress, onBack, onRetry }) {
   const [activityModalOpen, setActivityModalOpen] = useState(false)
+  const [companyCreateOpen, setCompanyCreateOpen] = useState(false)
   const [activities, setActivities] = useState([])
 
   if (loading) {
@@ -292,10 +295,7 @@ export default function ContactDetailsView({ contact, loading, error, companies 
 
     <section className="contact-profile-header">
       <span className="contact-profile-avatar"><ContactRound size={23} /></span>
-      <div className="contact-profile-copy"><div className="eyebrow">CONTACT DETAILS</div><h1>{name}</h1><p>{contact.preNameTitle || 'Contact'}</p></div>
-      <div className="contact-profile-actions">
-        <button className="activity-add-button" type="button" onClick={openActivityModal}><CalendarPlus size={16} /> Add activity</button>
-      </div>
+      <div className="contact-profile-copy"><div className="eyebrow">CONTACT DETAILS</div><h1>{name}</h1><p>{[contact.jobTitle, contact.companyName].filter(Boolean).join(' · ') || 'Contact'}</p></div>
     </section>
 
     <section className="contact-details-section">
@@ -304,11 +304,12 @@ export default function ContactDetailsView({ contact, loading, error, companies 
         <InlineEditField label="First name" value={contact.firstName} inputProps={{ maxLength: 50, autoComplete: 'given-name' }} onSave={(value) => onPatchContact(contact.id, '/firstName', value)} />
         <InlineEditField label="Last name" value={contact.lastName} inputProps={{ maxLength: 50, autoComplete: 'family-name', required: true }} toValue={(value) => value.trim()} onSave={(value) => onPatchContact(contact.id, '/lastName', value)} />
         <InlineEditField label="Title" value={contact.preNameTitle} inputProps={{ maxLength: 20, autoComplete: 'honorific-prefix' }} onSave={(value) => onPatchContact(contact.id, '/preNameTitle', value)} />
+        <InlineEditField label="Job title" value={contact.jobTitle} inputProps={{ maxLength: 100, autoComplete: 'organization-title' }} onSave={(value) => onPatchContact(contact.id, '/jobTitle', value)} />
         <InlineEditField label="Gender" value={contact.gender} options={[[ '', 'Select gender' ], [ 'Male', 'Male' ], [ 'Female', 'Female' ]]} fromValue={genderOptionValue} toValue={(value) => value || null} formatValue={(value) => displayValue(genderDisplayValue(value))} onSave={(value) => onPatchContact(contact.id, '/gender', value)} />
         <InlineEditField label="Birth date" value={contact.birthDate} type="date" fromValue={(value) => value ? String(value).slice(0, 10) : ''} toValue={(value) => value ? `${value}T00:00:00Z` : null} formatValue={formatDate} onSave={(value) => onPatchContact(contact.id, '/birthDate', value)} />
         <InlineEditField label="Email" value={contact.email} type="email" inputProps={{ maxLength: 100, autoComplete: 'email' }} onSave={(value) => onPatchContact(contact.id, '/email', value)} />
         <InlineEditField label="Phone" value={contact.phone} type="tel" inputProps={{ maxLength: 40, autoComplete: 'tel' }} onSave={(value) => onPatchContact(contact.id, '/phone', value)} />
-        <InlineEditField label="Company" value={companyId} options={[[ '', 'No company' ], ...companyOptionsForContact.map((company) => [company.id, company.name])]} inputProps={{ onFocus: () => { if (!companies.length && !companiesLoading) onLoadCompanies?.() } }} formatValue={() => displayValue(companyName)} toValue={(value) => value || null} onSave={(value) => onPatchContact(contact.id, '/companyId', value)} />
+        <InlineEditField label="Company" value={companyId} options={[[ '', 'No company' ], ...companyOptionsForContact.map((company) => [company.id, company.name])]} inputProps={{ onFocus: () => { if (!companies.length && !companiesLoading) onLoadCompanies?.() } }} formatValue={() => displayValue(companyName)} toValue={(value) => value || null} onSave={(value) => onPatchContact(contact.id, '/companyId', value)} footerAction={onCreateCompany && <button className="contact-inline-add" type="button" onClick={() => setCompanyCreateOpen(true)}><Plus size={14} /> Create company</button>} />
         <DetailField label="Created by" value={contact.createdBy} />
         <DetailField label="Created at" value={formatDate(contact.createdAt, true)} />
       </dl>
@@ -316,7 +317,10 @@ export default function ContactDetailsView({ contact, loading, error, companies 
     </section>
 
     <section className="contact-details-section">
-      <div className="contact-activities-heading"><h2><CalendarDays size={17} /> Activities</h2></div>
+      <div className="contact-activities-heading">
+        <h2><CalendarDays size={17} /> Activities</h2>
+        <button className="contact-inline-add" type="button" onClick={openActivityModal}><Plus size={14} /> Add activity</button>
+      </div>
       {activities.length
         ? <ul className="contact-activity-list">{activities.map((activity) => <li key={activity.id}>
           <span className={`contact-activity-type ${activity.type.toLowerCase()}`}>{activity.type === 'CALLING' ? 'Calling' : 'Meeting'}</span>
@@ -345,5 +349,12 @@ export default function ContactDetailsView({ contact, loading, error, companies 
       <dl className="contact-details-grid"><InlineEditField label="Additional information" value={otherContactInfoText(contact.otherContactInfo)} multiline formatValue={(value) => value || 'No additional contact information.'} toValue={(value) => { const result = parseOtherContactInfo(value); return Object.keys(result).length ? result : null }} onSave={(value) => onPatchContact(contact.id, '/otherContactInfo', value)} /></dl>
     </section>
     {activityModalOpen && <AddActivityModal assignees={contactAssignees} assigneesLoading={contactAssigneesLoading} assigneesError={contactAssigneesError} onLoadAssignees={onLoadContactAssignees} onClose={() => setActivityModalOpen(false)} onAdd={addActivity} />}
+    {companyCreateOpen && <CompanyQuickCreateModal
+      onClose={() => setCompanyCreateOpen(false)}
+      onCreate={async (company) => {
+        const createdCompany = await onCreateCompany(company)
+        await onPatchContact(contact.id, '/companyId', createdCompany.id)
+      }}
+    />}
   </div>
 }

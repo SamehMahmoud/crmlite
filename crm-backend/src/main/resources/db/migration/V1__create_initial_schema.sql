@@ -187,24 +187,23 @@ CREATE TABLE CONTACT(
 CREATE INDEX contact_organization_idx ON CONTACT(org_id);
 
 
-
-
-
-
-
 ---------------------------- Lead -----------------------------
 CREATE TABLE LEAD(
     id varchar(36) PRIMARY KEY,
     name varchar(200) NOT NULL,
     status varchar(50) NOT NULL,
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    company_name varchar(100),
     job_title varchar(100),
+    phone varchar(20),
+    email varchar(100),
+    website varchar(50),    
     created_by varchar(36) REFERENCES APP_USER(id),
     created_at timestamptz NOT NULL,
+    intrest varchar(200),
     source_type varchar(30) NOT NULL,
-    contact_info JSONB NOT NULL DEFAULT '[]'::jsonb
+    assignee_user_id varchar(36) REFERENCES APP_USER(id)
 );
 
-CREATE INDEX lead_org_idx ON LEAD(org_id);
-CREATE INDEX lead_created_by_idx ON LEAD(created_by);
-CREATE INDEX lead_contact_info_idx ON LEAD USING GIN (contact_info);
+CREATE INDEX lead_org_idx ON LEAD(org_id, status);
+CREATE INDEX lead_org_assignee_idx ON LEAD(org_id, assignee_user_id);

@@ -181,6 +181,7 @@ public class ContactService {
         contact.setFirstName(request.getFirstName());
         contact.setLastName(request.getLastName());
         contact.setPreNameTitle(request.getPreNameTitle());
+        contact.setJobTitle(request.getJobTitle());
         contact.setGender(request.getGender());
         contact.setBirthDate(request.getBirthDate());
         contact.setPhone(request.getPhone());

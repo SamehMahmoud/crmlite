@@ -4,5 +4,11 @@ public enum LeadSourceType {
     MANUAL,
     LANDING_PAGE,
     API,
-    IMPORT
+    IMPORT,
+    WEBSITE,
+    REFERRAL,
+    SOCIAL_MEDIA,
+    COLD_CALL,
+    ADVERTISEMENT,
+    OTHER    
 }

@@ -79,6 +79,10 @@ public class Contact {
     @JoinColumn(name = "company_id")
     private Company company;
 
+    @Column(name="job_title", length = 100)
+    private String jobTitle;
+
+
     public Contact() {
     }
 
@@ -138,4 +142,12 @@ public class Contact {
 
     public Company getCompany() { return company; }
     public void setCompany(Company company) { this.company = company; }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+    }
 }
