@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.crmlite.domains.contact.entities.Contact;
-
 public class ContactDTO {
 
     private final String id;
@@ -25,9 +24,15 @@ public class ContactDTO {
     private final List<String> notes;
     private final String orgId;
     private final String createdBy;
+    private final String createdByUserId;
+    private final String createdByUsername;
     private final Instant createdAt;
 
     public ContactDTO(Contact contact) {
+        this(contact, null);
+    }
+
+    public ContactDTO(Contact contact, String createdByUsername) {
         this.id = contact.getId();
         this.firstName = contact.getFirstName();
         this.lastName = contact.getLastName();
@@ -44,6 +49,8 @@ public class ContactDTO {
                 : Collections.unmodifiableList(new ArrayList<>(contact.getNotes()));
         this.orgId = contact.getOrgId();
         this.createdBy = contact.getCreatedBy();
+        this.createdByUserId = contact.getCreatedBy();
+        this.createdByUsername = createdByUsername;
         this.createdAt = contact.getCreatedAt();
         this.jobTitle = contact.getJobTitle();
     }
@@ -62,6 +69,8 @@ public class ContactDTO {
     public List<String> getNotes() { return notes; }
     public String getOrgId() { return orgId; }
     public String getCreatedBy() { return createdBy; }
+    public String getCreatedByUserId() { return createdByUserId; }
+    public String getCreatedByUsername() { return createdByUsername; }
     public Instant getCreatedAt() { return createdAt; }
     public String getJobTitle() {
         return jobTitle;

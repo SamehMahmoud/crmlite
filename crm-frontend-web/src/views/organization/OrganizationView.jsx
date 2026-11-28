@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { ArrowRight, BarChart3, Bell, Building2, CalendarDays, CheckSquare, ChevronDown, CircleHelp, ContactRound, LayoutDashboard, Mail, Plus, Settings, Sparkles, Users, UserRound, WalletCards, X } from 'lucide-react'
-import CompaniesView from './CompaniesView.jsx'
-import ContactsView from './ContactsView.jsx'
-import LeadsView from './LeadsView.jsx'
+import CompaniesView from '../companies/CompaniesView.jsx'
+import ContactsView from '../contacts/ContactsView.jsx'
+import LeadsView from '../leads/LeadsView.jsx'
 
 function BrandIcon() {
   return <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 10.5 16 7l6 3.5M10 21.5 16 25l6-3.5M9 12v8m14-8v8M12 16h8" /><circle cx="8" cy="10" r="2.5" /><circle cx="24" cy="10" r="2.5" /><circle cx="8" cy="22" r="2.5" /><circle cx="24" cy="22" r="2.5" /><circle cx="16" cy="16" r="3" /></svg>

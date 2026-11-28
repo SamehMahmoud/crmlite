@@ -11,17 +11,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.crmlite.domains.auth.services.CrmUserDetails;
+import com.crmlite.domains.auth.repos.UserRepository;
 import com.crmlite.domains.contact.dto.AddressRequest;
 import com.crmlite.domains.contact.dto.ContactDTO;
+import com.crmlite.domains.contact.dto.ContactPreviewDTO;
 import com.crmlite.domains.contact.dto.NewContactRequest;
 import com.crmlite.domains.contact.entities.Address;
 import com.crmlite.domains.contact.entities.Company;
 import com.crmlite.domains.contact.entities.Contact;
 import com.crmlite.domains.contact.repos.CompanyRepository;
 import com.crmlite.domains.contact.repos.ContactRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -39,6 +38,7 @@ public class ContactService {
 
     private final ContactRepository contactRepository;
     private final CompanyRepository companyRepository;
+    private final UserRepository userRepository;
     private final AddressService addressService;
     private Validator validator;
 
@@ -47,11 +47,13 @@ public class ContactService {
     public ContactService(
         ContactRepository contactRepository
         , CompanyRepository companyRepository
+        , UserRepository userRepository
         , AddressService addressService,
         Validator validator
     ) {
         this.contactRepository = contactRepository;
         this.companyRepository = companyRepository;
+        this.userRepository = userRepository;
         this.addressService = addressService;
         this.mapper = new JsonMapper();
         this.validator = validator;
@@ -66,20 +68,26 @@ public class ContactService {
         applyRequest(contact, request, orgId);
         contact.setOrgId(orgId);
         contact.setCreatedBy(creator == null ? null : creator.getId());
-        return new ContactDTO(contactRepository.save(contact));
+        return toContactDTO(contactRepository.save(contact));
     }
 
     @Transactional(readOnly = true)
     @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Page<ContactDTO> getContacts(String orgId, Pageable pageable) {
         return contactRepository.findAllByOrgId(orgId, pageable)
-                .map(ContactDTO::new);
+                .map(this::toContactDTO);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
+    public Page<ContactPreviewDTO> getContactPreviews(String orgId, Pageable pageable) {
+        return contactRepository.findContactPreviewsByOrgId(orgId, pageable);
     }
 
     @Transactional(readOnly = true)
     @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public ContactDTO getContact(String contactId, String orgId) {
-        return new ContactDTO(findContact(contactId, orgId));
+        return toContactDTO(findContact(contactId, orgId));
     }
 
     @Transactional(readOnly = true)
@@ -142,7 +150,7 @@ public class ContactService {
 
         Contact contact = findContact(contactId, orgId);
         applyRequest(contact, request, orgId);
-        return new ContactDTO(contactRepository.save(contact));
+        return toContactDTO(contactRepository.save(contact));
     }
 
 
@@ -168,7 +176,7 @@ public class ContactService {
 
             applyRequest(existingContact, updatedDTO, orgId);
 
-            return new ContactDTO(contactRepository.save(existingContact));
+            return toContactDTO(contactRepository.save(existingContact));
     }
 
     @Transactional
@@ -204,6 +212,15 @@ public class ContactService {
 
     private Address getAddress(Contact contact, AddressSlot slot) {
         return slot == AddressSlot.PRIMARY ? contact.getPrimaryAddress() : contact.getSecondaryAddress();
+    }
+
+    private ContactDTO toContactDTO(Contact contact) {
+        String createdByUsername = contact.getCreatedBy() == null
+                ? null
+                : userRepository.findById(contact.getCreatedBy())
+                        .map(user -> user.getUsername())
+                        .orElse(null);
+        return new ContactDTO(contact, createdByUsername);
     }
 
     private void setAddress(Contact contact, AddressSlot slot, Address address) {

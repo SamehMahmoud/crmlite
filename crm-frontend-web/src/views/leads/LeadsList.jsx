@@ -35,7 +35,7 @@ function summaryTotal(summaries, fallback) {
     : fallback
 }
 
-export default function LeadsView({ organization, leads, pageInfo, summaries, loading, error, summaryError, onPage, onReload }) {
+export default function LeadsList({ leads, pageInfo, summaries, loading, error, summaryError, onPage, onReload, hidden }) {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
 
@@ -64,15 +64,7 @@ export default function LeadsView({ organization, leads, pageInfo, summaries, lo
   const currentPage = pageInfo?.page || 0
   const totalPages = pageInfo?.totalPages || 0
 
-  return <div className="crm-content leads-page">
-    <div className="dashboard-heading leads-heading">
-      <div>
-        <div className="eyebrow"><UserRound size={14} /> SALES PIPELINE</div>
-        <h1>Leads</h1>
-        <p>Keep track of new opportunities for {organization?.name || 'your organization'}.</p>
-      </div>
-    </div>
-
+  return <div id="leads-list-panel" className="leads-tab-content" role="tabpanel" aria-labelledby="leads-list-tab" hidden={hidden}>
     {summaryError && <div className="members-error" role="alert"><span>{summaryError}</span><button type="button" onClick={onReload}>Retry</button></div>}
 
     <section className="leads-metrics" aria-label="Lead summary">

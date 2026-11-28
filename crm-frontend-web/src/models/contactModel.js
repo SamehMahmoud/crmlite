@@ -9,6 +9,18 @@ function normalizeContact(contact) {
   }
 }
 
+function normalizeContactPreview(contact) {
+  return {
+    id: contact?.id ?? null,
+    firstName: contact?.firstName ?? null,
+    lastName: contact?.lastName ?? null,
+    phone: contact?.phone ?? null,
+    email: contact?.email ?? null,
+    jobTitle: contact?.jobTitle ?? null,
+    preNameTitle: contact?.preNameTitle ?? null,
+  }
+}
+
 const patchableContactFields = new Set([
   '/firstName',
   '/lastName',
@@ -29,7 +41,7 @@ export const contactModel = {
     const result = await apiRequest(`/organizations/${encodeURIComponent(organizationId)}/contacts?${query}`)
     return {
       ...result,
-      content: Array.isArray(result?.content) ? result.content.map(normalizeContact) : [],
+      content: Array.isArray(result?.content) ? result.content.map(normalizeContactPreview) : [],
     }
   },
   async getContact(organizationId, contactId) {

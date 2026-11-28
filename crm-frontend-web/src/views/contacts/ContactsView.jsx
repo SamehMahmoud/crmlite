@@ -1,4 +1,4 @@
-import { ArrowLeft, Building2, ContactRound, Mail, Phone, Plus } from 'lucide-react'
+import { ArrowLeft, ContactRound, Mail, Phone, Plus } from 'lucide-react'
 import { useState } from 'react'
 import ContactDetailsView from './ContactDetailsView.jsx'
 import ContactCompanyField from './ContactCompanyField.jsx'
@@ -76,7 +76,7 @@ function phoneHref(phone) {
 }
 
 function contactSubtitle(contact) {
-  return [contact.jobTitle, contact.companyName].filter(Boolean).join(' · ')
+  return contact.jobTitle || ''
 }
 
 function ContactCard({ contact, onOpenContact }) {
@@ -100,7 +100,6 @@ function ContactCard({ contact, onOpenContact }) {
     <div className="contact-card-summary">
       <span>{contact.email ? <><a href={`mailto:${contact.email}`} aria-label={`Email ${name}`}><Mail size={15} /></a>{contact.email}</> : 'No email'}</span>
       <span>{contact.phone ? <><a href={phoneHref(contact.phone)} aria-label={`Call ${name}`}><Phone size={15} /></a>{contact.phone}</> : 'No phone'}</span>
-      {contact.companyName && <span><Building2 size={15} /> {contact.companyName}</span>}
     </div>
   </article>
 }
@@ -108,7 +107,7 @@ function ContactCard({ contact, onOpenContact }) {
 function ContactTable({ contacts, onOpenContact }) {
   return <div className="contact-table-wrap">
     <table className="contact-table">
-      <thead><tr><th>Contact</th><th>Company</th><th>Email</th><th>Phone</th></tr></thead>
+      <thead><tr><th>Contact</th><th>Job title</th><th>Email</th><th>Phone</th></tr></thead>
       <tbody>{contacts.map((contact) => {
         const name = fullName(contact)
         const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
@@ -121,7 +120,7 @@ function ContactTable({ contacts, onOpenContact }) {
           }
         }}>
             <td><div className="contact-table-identity"><span className="contact-avatar">{initials || '?'}</span><span><strong>{name}</strong><small>{contactSubtitle(contact) || 'Contact'}</small></span></div></td>
-          <td>{contact.companyName || <span className="contact-table-muted">—</span>}</td>
+          <td>{contact.jobTitle || <span className="contact-table-muted">—</span>}</td>
           <td>{contact.email ? <span className="contact-table-email"><a href={`mailto:${contact.email}`} aria-label={`Email ${name}`} onClick={(event) => event.stopPropagation()}><Mail size={16} /></a><span>{contact.email}</span></span> : <span className="contact-table-muted">—</span>}</td>
           <td>{contact.phone ? <span className="contact-table-phone"><a href={phoneHref(contact.phone)} aria-label={`Call ${name}`} onClick={(event) => event.stopPropagation()}><Phone size={16} /></a><span>{contact.phone}</span></span> : <span className="contact-table-muted">—</span>}</td>
         </tr>

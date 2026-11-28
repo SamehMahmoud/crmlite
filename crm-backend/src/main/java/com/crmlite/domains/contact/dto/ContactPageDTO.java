@@ -6,7 +6,7 @@ import org.springframework.data.domain.Page;
 
 public class ContactPageDTO {
 
-    private final List<ContactDTO> content;
+    private final List<ContactPreviewDTO> content;
     private final int page;
     private final int pageSize;
     private final long totalElements;
@@ -14,7 +14,7 @@ public class ContactPageDTO {
     private final boolean hasNext;
     private final boolean hasPrevious;
 
-    public ContactPageDTO(Page<ContactDTO> contacts) {
+    public ContactPageDTO(Page<ContactPreviewDTO> contacts) {
         this.content = contacts.getContent();
         this.page = contacts.getNumber();
         this.pageSize = contacts.getSize();
@@ -24,7 +24,7 @@ public class ContactPageDTO {
         this.hasPrevious = contacts.hasPrevious();
     }
 
-    public List<ContactDTO> getContent() { return content; }
+    public List<ContactPreviewDTO> getContent() { return content; }
     public int getPage() { return page; }
     public int getPageSize() { return pageSize; }
     public long getTotalElements() { return totalElements; }

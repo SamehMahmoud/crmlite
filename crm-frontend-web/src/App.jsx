@@ -1,6 +1,6 @@
-import AuthView from './views/AuthView.jsx'
+import AuthView from './views/auth/AuthView.jsx'
 import { useAuthController } from './controllers/useAuthController.js'
-import OrganizationView from './views/OrganizationView.jsx'
+import OrganizationView from './views/organization/OrganizationView.jsx'
 import { useOrganizationController } from './controllers/useOrganizationController.js'
 import ToastViewport from './components/ToastViewport.jsx'
 

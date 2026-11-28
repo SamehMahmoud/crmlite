@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.crmlite.domains.auth.services.CrmUserDetails;
 import com.crmlite.domains.contact.dto.ContactDTO;
 import com.crmlite.domains.contact.dto.ContactPageDTO;
+import com.crmlite.domains.contact.dto.ContactPreviewDTO;
 import com.crmlite.domains.contact.dto.NewContactRequest;
 import com.crmlite.domains.contact.services.ContactService;
 
@@ -62,7 +63,7 @@ public class Contacts {
         Pageable pageable = PageRequest.of(page, pageSize, Sort.by("lastName").ascending()
                 .and(Sort.by("firstName").ascending())
                 .and(Sort.by("id").ascending()));
-        Page<ContactDTO> contacts = contactService.getContacts(organizationId, pageable);
+        Page<ContactPreviewDTO> contacts = contactService.getContactPreviews(organizationId, pageable);
         return ResponseEntity.ok(new ContactPageDTO(contacts));
     }
 

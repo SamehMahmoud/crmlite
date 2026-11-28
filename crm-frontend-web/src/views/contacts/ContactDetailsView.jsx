@@ -310,7 +310,7 @@ export default function ContactDetailsView({ contact, loading, error, companies 
         <InlineEditField label="Email" value={contact.email} type="email" inputProps={{ maxLength: 100, autoComplete: 'email' }} onSave={(value) => onPatchContact(contact.id, '/email', value)} />
         <InlineEditField label="Phone" value={contact.phone} type="tel" inputProps={{ maxLength: 40, autoComplete: 'tel' }} onSave={(value) => onPatchContact(contact.id, '/phone', value)} />
         <InlineEditField label="Company" value={companyId} options={[[ '', 'No company' ], ...companyOptionsForContact.map((company) => [company.id, company.name])]} inputProps={{ onFocus: () => { if (!companies.length && !companiesLoading) onLoadCompanies?.() } }} formatValue={() => displayValue(companyName)} toValue={(value) => value || null} onSave={(value) => onPatchContact(contact.id, '/companyId', value)} footerAction={onCreateCompany && <button className="contact-inline-add" type="button" onClick={() => setCompanyCreateOpen(true)}><Plus size={14} /> Create company</button>} />
-        <DetailField label="Created by" value={contact.createdBy} />
+        <DetailField label="Created by" value={contact.createdByUsername || contact.createdBy} />
         <DetailField label="Created at" value={formatDate(contact.createdAt, true)} />
       </dl>
       {companiesError && <p className="contact-company-error" role="alert">{companiesError} <button className="contact-company-retry" type="button" onClick={onLoadCompanies}>Retry</button></p>}
