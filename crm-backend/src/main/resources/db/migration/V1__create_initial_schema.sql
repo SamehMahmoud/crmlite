@@ -195,15 +195,16 @@ CREATE TABLE LEAD_FORM(
     id varchar(36) PRIMARY KEY,
     form_name varchar(50) NOT NULL,
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
+    form_title varchar(50),
     fields JSONB NOT NULL,
     created_by varchar(36) NOT NULL REFERENCES APP_USER(id),
     created_at timestamptz NOT NULL,
     expires_at timestamptz,
-    action BOOLEAN NOT NULL
+    active BOOLEAN NOT NULL
 );
 
-CREATE INDEX lead_form_org_idx ON LEAD_FORM(org_id, created_at DESC);
-
+CREATE INDEX form_org_idx ON LEAD_FORM(org_id, created_at DESC);
+CREATE UNIQUE INDEX form_name_unique_idx ON LEAD_FORM(org_id, form_name);
 
 CREATE TABLE LEAD(
     id varchar(36) PRIMARY KEY,
@@ -218,10 +219,17 @@ CREATE TABLE LEAD(
     created_by varchar(36) REFERENCES APP_USER(id),
     created_at timestamptz NOT NULL,
     intrest varchar(200),
+    budget NUMERIC(15, 2),
+    extra_attributes JSONB,
     source_type varchar(30) NOT NULL,
-    assignee_user_id varchar(36) REFERENCES APP_USER(id)
+    assignee_user_id varchar(36) REFERENCES APP_USER(id),
     lead_form_id varchar(36) REFERENCES LEAD_FORM(id)
 );
 
 CREATE INDEX lead_org_idx ON LEAD(org_id, status);
 CREATE INDEX lead_org_assignee_idx ON LEAD(org_id, assignee_user_id);
+CREATE INDEX lead_form_id_idx ON LEAD(lead_form_id);
+
+
+
+

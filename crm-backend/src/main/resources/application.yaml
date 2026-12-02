@@ -11,9 +11,9 @@ spring:
       port: ${SPRING_DATA_REDIS_PORT:6379}
       connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
       timeout: ${REDIS_COMMAND_TIMEOUT:500ms}
-server:
-  servlet:
-    context-path: /api/v1  
+  flyway:
+    validate-on-migrate: false   
+     
 logging:
   level:
     org.springframework.security: DEBUG
@@ -29,4 +29,15 @@ jwt:
     expiration: ${JWT_ACCESS_EXPIRATION}
   refresh:
     secret: ${JWT_REFRESH_SECRET}
-    expiration: ${JWT_REFRESH_EXPIRATION} 
+    expiration: ${JWT_REFRESH_EXPIRATION}
+  form:
+    secret: ${JWT_FORMS_SECRET}
+    expiration: ${JWT_FORMS_EXPIRATION}
+
+lead:
+  form:
+    baseURL: ${FORMS_BASE_URL}
+
+app:
+  cors:
+    allowed-origins: ${ALLOWED_ORIGINS}

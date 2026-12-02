@@ -16,10 +16,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.crmlite.domains.auth.repos.UserRepository;
-import com.crmlite.domains.auth.services.AccessTokenService;
-import com.crmlite.domains.auth.services.CrmUserDetails;
-import com.crmlite.domains.auth.services.CrmUserDetailsService;
+import com.crmlite.api.auth.repos.UserRepository;
+import com.crmlite.api.auth.services.AccessTokenService;
+import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.auth.services.CrmUserDetailsService;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

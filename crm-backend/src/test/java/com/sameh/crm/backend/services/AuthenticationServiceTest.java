@@ -17,12 +17,12 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
-import com.crmlite.domains.auth.dto.AuthenticationRequest;
-import com.crmlite.domains.auth.dto.AuthenticationResponse;
-import com.crmlite.domains.auth.services.AccessTokenService;
-import com.crmlite.domains.auth.services.AuthenticationService;
-import com.crmlite.domains.auth.services.CrmUserDetails;
-import com.crmlite.domains.auth.services.RefreshTokenService;
+import com.crmlite.api.auth.dto.AuthenticationRequest;
+import com.crmlite.api.auth.dto.AuthenticationResponse;
+import com.crmlite.api.auth.services.AccessTokenService;
+import com.crmlite.api.auth.services.AuthenticationService;
+import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.auth.services.RefreshTokenService;
 
 @ExtendWith (MockitoExtension.class)
 public class AuthenticationServiceTest {

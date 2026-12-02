@@ -9,7 +9,7 @@ import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.crmlite.domains.auth.services.CrmUserDetails;
+import com.crmlite.api.auth.services.CrmUserDetails;
 
 @Configuration 
 public class RedisConfig {

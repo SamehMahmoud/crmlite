@@ -9,6 +9,7 @@ import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -38,7 +39,17 @@ public class SecurityConfigs {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity security, JwtAuthFilter authFilter){
         security.authorizeHttpRequests(
-                auth-> auth.requestMatchers("/users", "/auth/login", "/auth/refresh", "/auth/csrf").permitAll().anyRequest().authenticated()
+                auth-> auth.requestMatchers(
+                        Constant.BASE_PATH + "/users",
+                        Constant.BASE_PATH + "/auth/login",
+                        Constant.BASE_PATH + "/auth/refresh",
+                        Constant.BASE_PATH + "/auth/csrf"
+                ).permitAll()
+                .requestMatchers(HttpMethod.GET, Constant.FORM_PATH + "{form-id}").permitAll()
+                .requestMatchers(HttpMethod.POST, Constant.FORM_PATH + "{form-id}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/css/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/favicon.svg").permitAll()
+                .anyRequest().authenticated()
         );
         security.cors(cors -> {});
         security.addFilterBefore(authFilter, UsernamePasswordAuthenticationFilter.class);
@@ -66,11 +77,11 @@ public class SecurityConfigs {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.allowed-origin:http://app.crmlite.test:5173}") String allowedOrigin) {
+            @Value("${app.cors.allowed-origins}") String[] allowedOrigins) {
         
         CorsConfiguration configuration = new CorsConfiguration();
         
-        configuration.setAllowedOrigins(List.of(allowedOrigin));
+        configuration.setAllowedOrigins(List.of(allowedOrigins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-Requested-With", "x-xsrf-token", "x-csrf-token"));
         configuration.setAllowCredentials(true);

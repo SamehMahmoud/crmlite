@@ -9,6 +9,7 @@ import { hasStoredSession, setAccessToken, setRefreshToken } from '../models/api
 export function useOrganizationController() {
   const [stage, setStage] = useState(() => hasStoredSession() ? 'loading' : 'auth')
   const [organization, setOrganization] = useState(null)
+  const [availableOrganizations, setAvailableOrganizations] = useState([])
   const [userDetails, setUserDetails] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
@@ -78,6 +79,7 @@ export function useOrganizationController() {
       sessionExpired.current = true
       organizationModel.clearDefaultOrganization()
       setOrganization(null)
+      setAvailableOrganizations([])
       setUserDetails(null)
       setStage('auth')
     }
@@ -131,7 +133,8 @@ export function useOrganizationController() {
     setStage('loading')
     const savedOrganization = organizationModel.getDefaultOrganization()
     try {
-      const [invitationResult, userDetailsResult] = await Promise.allSettled([
+      const [organizationsResult, invitationResult, userDetailsResult] = await Promise.allSettled([
+        organizationModel.getOrganizations(),
         organizationModel.getMyInvitations(),
         authModel.getDetails(),
       ])
@@ -140,6 +143,10 @@ export function useOrganizationController() {
         setStage('auth')
         return
       }
+      if (organizationsResult.status !== 'fulfilled') throw organizationsResult.reason
+      const organizations = organizationsResult.value
+      if (!Array.isArray(organizations)) throw new Error('The server returned an invalid organizations list.')
+
       let invitations = []
       if (invitationResult.status === 'fulfilled') {
         invitations = invitationResult.value || []
@@ -149,18 +156,24 @@ export function useOrganizationController() {
         setReceivedInvitations([])
         setInvitationError(invitationResult.reason.message || 'Could not load your invitations.')
       }
+      setAvailableOrganizations(organizations)
       if (savedOrganization?.id) {
-        const organizations = await organizationModel.getOrganizations()
         const selected = organizations.find(({ id }) => id === savedOrganization.id)
         if (selected) {
           organizationModel.saveDefaultOrganization(selected)
           setOrganization(selected)
+          setAvailableOrganizations([])
           setStage('home')
           return
         }
       }
       organizationModel.clearDefaultOrganization()
       setOrganization(null)
+      if (organizations.length) {
+        setStage('organization-selection')
+        return
+      }
+      setAvailableOrganizations([])
       setOnboardingTab(invitations.length ? 'invitations' : 'create')
       setStage('onboarding')
     } catch (error) {
@@ -171,6 +184,19 @@ export function useOrganizationController() {
       setMessage({ type: 'error', text: error.message })
       setStage('organization-error')
     }
+  }
+
+  function selectOrganization(organizationId) {
+    const selected = availableOrganizations.find(({ id }) => id === organizationId)
+    if (!selected) {
+      setMessage({ type: 'error', text: 'That organization is no longer available. Try again.' })
+      return
+    }
+
+    organizationModel.saveDefaultOrganization(selected)
+    setOrganization(selected)
+    setAvailableOrganizations([])
+    setStage('home')
   }
 
   function toggleInvitation(invitationId) {
@@ -724,11 +750,13 @@ export function useOrganizationController() {
   function dismissMessage() { setMessage(null) }
   function dismissInvitationMessage() { setInvitationMessage(null) }
   function dismissSentInvitationMessage() { setSentInvitationMessage(null) }
+  function showToast(text, type = 'success') { setMessage({ type, text }) }
   function signOut() {
     setAccessToken(null)
     setRefreshToken(null)
     organizationModel.clearDefaultOrganization()
     setOrganization(null)
+    setAvailableOrganizations([])
     setUserDetails(null)
     setMessage(null)
     setStage('auth')
@@ -741,14 +769,14 @@ export function useOrganizationController() {
   }, [])
 
   return {
-    stage, organization, userDetails, busy, message, invitationMessage, sentInvitationMessage, onboardingTab, setOnboardingTab,
+    stage, organization, availableOrganizations, selectOrganization, userDetails, busy, message, invitationMessage, sentInvitationMessage, onboardingTab, setOnboardingTab,
     receivedInvitations, selectedInvitationIds, invitationError, acceptingInvitations,
     members, membersPage, membersLoading, membersError, deletingMemberId,
     contacts, contactsPage, contactsLoading, contactsError, activeContactId, activeContact, contactDetailsLoading, contactDetailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, contactCreateOpen, contactSaving, contactCreateError,
     companies, companiesPage, companiesLoading, companiesError, leads, leadsPage, leadsSummary, leadsSummaryOrganizationId, leadsLoading, leadsError, leadsSummaryError, companyOptions, companyOptionsLoading, companyOptionsError, companyFormOpen, activeCompany, companySaving, companyFormError, deletingCompanyId,
     teamTab, sentInvitations, sentInvitationsPage, sentInvitationsLoading, sentInvitationsError, revokingInvitationId, inviteModalOpen,
     loadWorkspace, createOrganization, inviteMember, finishInviting, signOut,
-    dismissMessage, dismissInvitationMessage, dismissSentInvitationMessage,
+    dismissMessage, dismissInvitationMessage, dismissSentInvitationMessage, showToast,
     showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showLeads, showContacts, showCompanies, openCompanyCreate, openCompanyEdit, closeCompanyForm, saveCompany, deleteCompany, openContactDetails, closeContactDetails, loadContactAssignees,
     openContactCreate, closeContactCreate, createContact, patchContact, updateContactAddress, loadCompanyOptions, createCompanyForContact, startInviting, closeInviteModal,
     toggleInvitation, acceptSelectedInvitations, acceptInvitation, rejectInvitation,

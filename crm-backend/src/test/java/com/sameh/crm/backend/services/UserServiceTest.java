@@ -1,11 +1,11 @@
 package com.sameh.crm.backend.services;
 
 import com.sameh.crm.backend.models.RegistrationRequestTest;
-import com.crmlite.domains.auth.dto.RegistrationRequest;
-import com.crmlite.domains.auth.dto.RegistrationResponse;
-import com.crmlite.domains.auth.entities.User;
-import com.crmlite.domains.auth.repos.UserRepository;
-import com.crmlite.domains.auth.services.UserService;
+import com.crmlite.api.auth.dto.RegistrationRequest;
+import com.crmlite.api.auth.dto.RegistrationResponse;
+import com.crmlite.api.auth.entities.User;
+import com.crmlite.api.auth.repos.UserRepository;
+import com.crmlite.api.auth.services.UserService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

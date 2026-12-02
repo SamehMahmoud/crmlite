@@ -1,0 +1,37 @@
+package com.crmlite.api.organization.events;
+
+import java.time.Instant;
+import java.util.Map;
+
+import org.springframework.context.ApplicationEvent;
+
+import com.crmlite.api.audit.entities.AuditLog;
+import com.crmlite.api.audit.event.Auditable;
+import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.organization.dto.OrganizationDTO;
+
+public class OrganizationActivatedEvent extends ApplicationEvent implements Auditable {
+
+    private final OrganizationDTO organizationDTO;
+    private CrmUserDetails actor;
+
+    public OrganizationActivatedEvent(Object source, OrganizationDTO organizationDTO, CrmUserDetails actor) {
+        super(source);
+        this.organizationDTO = organizationDTO;
+        this.actor = actor;
+    }
+
+    @Override
+    public AuditLog toAuditLog() {
+        AuditLog log = new AuditLog();
+        log.setAction("ORGANIZATION_ACTIVATED");
+        log.setActorUserId(this.actor.getId());
+        log.setDescription("Organization '" + organizationDTO.getName() + "' was activated");
+        log.setOccurredAt(Instant.now());
+        log.setResourceId(organizationDTO.getId());
+        log.setResourceType("ORGANIZATION");
+        log.setOrgId(organizationDTO.getId());
+        log.setDetails(Map.of("name", organizationDTO.getName()));
+        return log;
+    }
+}

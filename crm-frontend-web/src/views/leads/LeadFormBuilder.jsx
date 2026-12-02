@@ -1,49 +1,245 @@
-import { useState } from 'react'
-import { AlignLeft, Eye, EyeOff, FilePlus2, List, Mail, Phone, Plus, Settings2, Trash2, Type, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { leadFormModel } from '../../models/leadFormModel.js'
+import LeadFormEditor from './LeadFormEditor.jsx'
+import LeadFormsList from './LeadFormsList.jsx'
 
 const initialFormFields = [
-  { id: 1, label: 'Full name', type: 'text', placeholder: 'Enter your name', required: true },
-  { id: 2, label: 'Work email', type: 'email', placeholder: 'you@company.com', required: true },
-  { id: 3, label: 'Company', type: 'text', placeholder: 'Your company name', required: false },
+  { id: 1, fieldName: 'name', isCoreLeadField: true, label: 'Full name', type: 'text', placeholder: 'Enter your name', required: true },
+  { id: 2, fieldName: 'email', isCoreLeadField: true, label: 'Email address', type: 'email', placeholder: 'you@company.com', required: true },
+  { id: 3, fieldName: 'companyName', isCoreLeadField: true, label: 'Company', type: 'text', placeholder: 'Your company name', required: false },
 ]
 
-const formFieldTypes = [
-  { type: 'text', label: 'Short text', icon: Type, placeholder: 'Type your answer' },
-  { type: 'email', label: 'Email address', icon: Mail, placeholder: 'you@company.com' },
-  { type: 'tel', label: 'Phone number', icon: Phone, placeholder: 'Enter a phone number' },
-  { type: 'textarea', label: 'Long text', icon: AlignLeft, placeholder: 'Type your answer' },
-  { type: 'select', label: 'Dropdown', icon: List, placeholder: 'Choose an option', options: ['Option 1', 'Option 2'] },
-]
+const leadFieldNamesByLabel = {
+  'full name': 'name',
+  name: 'name',
+  'work email': 'email',
+  'email address': 'email',
+  email: 'email',
+  'phone number': 'phone',
+  phone: 'phone',
+  company: 'companyName',
+  'company name': 'companyName',
+  'job title': 'jobTitle',
+  website: 'website',
+  budget: 'budget',
+}
 
-export default function LeadFormBuilder({ organizationName }) {
+const coreLeadFieldNames = new Set(['name', 'email', 'phone', 'companyName', 'jobTitle', 'website', 'budget'])
+const reservedLeadFieldNames = new Set([
+  'name', 'fullname',
+  'email', 'workemail', 'emailaddress',
+  'phone', 'phonenumber',
+  'company', 'companyname',
+  'jobtitle', 'website', 'budget',
+])
+
+function normalizeFieldName(value) {
+  return value.replace(/[^A-Za-z0-9]/g, '').toLowerCase()
+}
+
+const apiFieldTypes = {
+  text: 'TEXT',
+  email: 'EMAIL',
+  tel: 'PHONE',
+  number: 'NUMERIC',
+  textarea: 'LONG_TEXT',
+  select: 'DROP_DOWN',
+}
+
+const builderFieldTypes = Object.fromEntries(
+  Object.entries(apiFieldTypes).map(([builderType, apiType]) => [apiType, builderType]),
+)
+
+function mapApiFields(apiFields) {
+  const usedFieldNames = new Set()
+
+  return apiFields.map((field, index) => {
+    const type = builderFieldTypes[field.type] || 'text'
+    const oldGeneratedName = /^field_\d+$/.test(field.fieldName || '')
+    const labelKey = (field.fieldLabel || '').trim().toLowerCase()
+    let fieldName = oldGeneratedName || !field.fieldName
+      ? leadFieldNamesByLabel[labelKey] || `extra_${index + 1}`
+      : field.fieldName
+
+    if (usedFieldNames.has(fieldName)) {
+      let suffix = index + 1
+      fieldName = `extra_${suffix}`
+      while (usedFieldNames.has(fieldName)) {
+        fieldName = `extra_${++suffix}`
+      }
+    }
+    usedFieldNames.add(fieldName)
+
+    return {
+      id: index + 1,
+      fieldName,
+      isCoreLeadField: reservedLeadFieldNames.has(normalizeFieldName(fieldName)),
+      label: field.fieldLabel || '',
+      type,
+      placeholder: field.defaultValue || '',
+      required: Boolean(field.required),
+      ...(type === 'select' ? { options: Array.isArray(field.options) ? field.options : [] } : {}),
+    }
+  })
+}
+
+function toLocalDateTime(value) {
+  if (!value) return ''
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16)
+}
+
+export default function LeadFormBuilder({ organizationId, organizationName, showToast }) {
+  const [formId, setFormId] = useState(null)
   const [formName, setFormName] = useState('Lead capture form')
   const [formTitle, setFormTitle] = useState('Lead capture form')
-  const [formDescription, setFormDescription] = useState('Tell us a little about yourself and our team will be in touch.')
   const [fields, setFields] = useState(initialFormFields)
+  const [active, setActive] = useState(true)
+  const [expiresAt, setExpiresAt] = useState('')
   const [selectedFieldId, setSelectedFieldId] = useState(initialFormFields[0].id)
   const [nextFieldId, setNextFieldId] = useState(4)
+  const [savedForms, setSavedForms] = useState([])
+  const [loadingForms, setLoadingForms] = useState(false)
+  const [loadingForm, setLoadingForm] = useState(false)
+  const [updatingFormId, setUpdatingFormId] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [previewMode, setPreviewMode] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [isDirty, setIsDirty] = useState(false)
+  const [formsError, setFormsError] = useState(null)
+  const [formError, setFormError] = useState(null)
+  const [builderOpen, setBuilderOpen] = useState(false)
   const selectedField = fields.find((field) => field.id === selectedFieldId)
+  const currentSavedForm = savedForms.find((form) => form.formId === formId)
+
+  useEffect(() => {
+    let current = true
+    setFormId(null)
+    setSavedForms([])
+    setFormsError(null)
+    setFormError(null)
+    setFormName('Lead capture form')
+    setFormTitle('Lead capture form')
+    setFields(initialFormFields)
+    setActive(true)
+    setExpiresAt('')
+    setSelectedFieldId(initialFormFields[0].id)
+    setNextFieldId(4)
+    setIsDirty(false)
+    setBuilderOpen(false)
+
+    if (!organizationId) {
+      setLoadingForms(false)
+      return () => {
+        current = false
+      }
+    }
+
+    setLoadingForms(true)
+    leadFormModel.getForms(organizationId)
+      .then((result) => {
+        if (!current) return
+        if (!Array.isArray(result)) throw new Error('The server returned an invalid forms list.')
+        setSavedForms(result)
+      })
+      .catch((error) => {
+        if (current) setFormsError(error.message || 'Could not load saved forms.')
+      })
+      .finally(() => {
+        if (current) setLoadingForms(false)
+      })
+
+    return () => {
+      current = false
+    }
+  }, [organizationId])
+
+  function markDirty() {
+    setIsDirty(true)
+  }
+
+  async function refreshSavedForms() {
+    if (!organizationId) return
+
+    setLoadingForms(true)
+    setFormsError(null)
+    try {
+      const result = await leadFormModel.getForms(organizationId)
+      if (!Array.isArray(result)) throw new Error('The server returned an invalid forms list.')
+      setSavedForms(result)
+    } catch (error) {
+      setFormsError(error.message || 'Could not load saved forms.')
+    } finally {
+      setLoadingForms(false)
+    }
+  }
+
+  async function openSavedForm(id) {
+    if (!id || !organizationId) return
+
+    setLoadingForm(true)
+    setFormError(null)
+    try {
+      const form = await leadFormModel.getForm(organizationId, id)
+      if (!form || typeof form !== 'object') throw new Error('The server returned an invalid form.')
+      const nextFields = mapApiFields(Array.isArray(form.fields) ? form.fields : [])
+      setFormId(form.id || id)
+      setFormName(form.formName || '')
+      setFormTitle(form.title || form.formName || '')
+      setFields(nextFields)
+      setActive(Boolean(form.active))
+      setExpiresAt(toLocalDateTime(form.expiresAt))
+      setSelectedFieldId(nextFields[0]?.id ?? null)
+      setNextFieldId(nextFields.length + 1)
+      setIsDirty(false)
+      setPreviewMode(false)
+      setSubmitted(false)
+      setBuilderOpen(true)
+    } catch (error) {
+      const message = error.message || 'Could not load this form.'
+      setFormsError(message)
+      showToast?.(message, 'error')
+    } finally {
+      setLoadingForm(false)
+    }
+  }
 
   function addField(fieldType) {
+    let fieldName = fieldType.fieldName
+    if (!fieldName) {
+      let suffix = nextFieldId
+      fieldName = `extra_${suffix}`
+      while (fields.some((field) => field.fieldName === fieldName)) {
+        fieldName = `extra_${++suffix}`
+      }
+    }
     const newField = {
       id: nextFieldId,
+      fieldName,
+      isCoreLeadField: Boolean(fieldType.fieldName),
       label: fieldType.label,
       type: fieldType.type,
       placeholder: fieldType.placeholder,
-      required: false,
+      required: Boolean(fieldType.required),
       ...(fieldType.options && { options: [...fieldType.options] }),
     }
     setFields((currentFields) => [...currentFields, newField])
     setSelectedFieldId(newField.id)
     setNextFieldId((id) => id + 1)
+    markDirty()
   }
 
   function updateSelectedField(property, value) {
     setFields((currentFields) => currentFields.map((field) => field.id === selectedFieldId
       ? { ...field, [property]: value }
       : field))
+    markDirty()
   }
 
   function removeSelectedField() {
@@ -51,97 +247,202 @@ export default function LeadFormBuilder({ organizationName }) {
     const remainingFields = fields.filter((field) => field.id !== selectedFieldId)
     setFields(remainingFields)
     setSelectedFieldId(remainingFields[Math.min(selectedIndex, remainingFields.length - 1)]?.id ?? null)
+    markDirty()
   }
 
   function startNewForm() {
+    setFormId(null)
     setFormName('Untitled form')
     setFormTitle('Untitled form')
-    setFormDescription('Add a short description to let people know what this form is for.')
     setFields([])
+    setActive(true)
+    setExpiresAt('')
     setSelectedFieldId(null)
+    setNextFieldId(1)
     setPreviewMode(false)
     setSubmitted(false)
+    setIsDirty(false)
+    setFormError(null)
+    setBuilderOpen(true)
   }
 
-  return <section className="form-builder" aria-label="Form builder">
-    <div className="form-builder-toolbar">
-      <label className="form-builder-name">
-        <span>FORM NAME</span>
-        <input aria-label="Form name" aria-describedby="form-name-help" value={formName} onChange={(event) => setFormName(event.target.value)} />
-        <small id="form-name-help">Internal name for lead reporting; visitors won't see this.</small>
-      </label>
-      <div className="form-builder-toolbar-actions">
-        <span className="form-draft-badge"><span /> Draft</span>
-        <button type="button" className="form-builder-secondary" onClick={startNewForm}><FilePlus2 size={16} /> New form</button>
-        <button type="button" className="primary-action" onClick={() => { setPreviewMode((current) => !current); setSubmitted(false) }}>
-          {previewMode ? <><EyeOff size={16} /> Back to editor</> : <><Eye size={16} /> Preview</>}
-        </button>
-      </div>
-    </div>
+  async function toggleFormActive(form) {
+    if (!organizationId || !form?.formId || updatingFormId) return
 
-    <div className={`form-builder-layout${previewMode ? ' preview-mode' : ''}`}>
-      {!previewMode && <aside className="form-builder-panel form-builder-fields">
-        <div className="form-builder-panel-heading"><span className="form-builder-panel-icon"><Plus size={16} /></span><div><h2>Add fields</h2><p>Choose what to ask</p></div></div>
-        <div className="form-field-options">{formFieldTypes.map((fieldType) => {
-          const Icon = fieldType.icon
-          return <button type="button" key={fieldType.type} onClick={() => addField(fieldType)}><Icon size={16} /><span>{fieldType.label}</span><Plus size={15} /></button>
-        })}</div>
-        <div className="form-builder-tip"><span>TIP</span><p>Keep forms short to make it easier for people to get in touch.</p></div>
-      </aside>}
+    setUpdatingFormId(form.formId)
+    try {
+      const details = await leadFormModel.getForm(organizationId, form.formId)
+      await leadFormModel.updateForm(organizationId, form.formId, {
+        formName: details.formName,
+        title: details.title || details.formName,
+        fields: details.fields || [],
+        active: !form.active,
+        expiresAt: details.expiresAt || null,
+      })
+      await refreshSavedForms()
+    } catch (error) {
+      const message = error.message || 'Could not update this form.'
+      showToast?.(message, 'error')
+    } finally {
+      setUpdatingFormId(null)
+    }
+  }
 
-      <div className="form-builder-canvas">
-        <div className="form-canvas-label"><span>{previewMode ? 'LIVE PREVIEW' : 'FORM PREVIEW'}</span><span className="form-canvas-dot" /> Changes stay in this browser</div>
-        <div className="form-preview-card">
-          <div className="form-preview-brand"><span className="form-preview-brand-mark"><UserRound size={16} /></span><span>{organizationName || 'Your business'}</span></div>
-          <div className="form-preview-heading">
-            {previewMode
-              ? <h2>{formTitle || 'Untitled form'}</h2>
-              : <input aria-label="Form title" placeholder="Enter a title" value={formTitle} onChange={(event) => setFormTitle(event.target.value)} />}
-            {previewMode
-              ? <p>{formDescription}</p>
-              : <textarea aria-label="Form description" rows="2" value={formDescription} onChange={(event) => setFormDescription(event.target.value)} />}
-          </div>
-          <div className="form-preview-fields">
-            {fields.map((field) => <div
-              className={`form-preview-field${!previewMode && selectedFieldId === field.id ? ' selected' : ''}${previewMode ? ' preview-field-readonly' : ''}`}
-              key={field.id}
-            >
-              {!previewMode
-                ? <button type="button" className="form-preview-field-select" onClick={() => setSelectedFieldId(field.id)} aria-pressed={selectedFieldId === field.id}>
-                  <span className="form-preview-field-label">{field.label || 'Untitled field'}{field.required && <span> *</span>}</span>
-                  {selectedFieldId === field.id && <span className="form-field-selected-tag"><Settings2 size={12} /> Selected</span>}
-                </button>
-                : <span className="form-preview-field-label">{field.label || 'Untitled field'}{field.required && <span> *</span>}</span>}
-              {field.type === 'select'
-                ? <select key={`${field.id}-${previewMode}`} aria-label={field.label || 'Form field'} required={previewMode && field.required} tabIndex={previewMode ? 0 : -1} disabled={!previewMode} defaultValue="">
-                  <option value="" disabled>{field.placeholder || 'Choose an option'}</option>
-                  {(field.options || []).map((option, index) => option.trim() && <option key={`${index}-${option}`} value={option}>{option}</option>)}
-                </select>
-                : field.type === 'textarea'
-                  ? <textarea aria-label={field.label || 'Form field'} required={previewMode && field.required} tabIndex={previewMode ? 0 : -1} placeholder={field.placeholder} readOnly={!previewMode} />
-                  : <input aria-label={field.label || 'Form field'} required={previewMode && field.required} tabIndex={previewMode ? 0 : -1} type={field.type} placeholder={field.placeholder} readOnly={!previewMode} />}
-            </div>)}
-            {!fields.length && <div className="form-builder-empty"><span><Plus size={18} /></span><strong>Your form is ready to build</strong><p>Add a field from the left to get started.</p></div>}
-          </div>
-          <button type="button" className="form-preview-submit" disabled={!previewMode} onClick={() => setSubmitted(true)}>Submit form</button>
-          {submitted && <p className="form-preview-confirmation" role="status">Preview submitted — no data was sent.</p>}
-          <div className="form-preview-footer"><span>Powered by CRM Lite</span><span>Privacy</span></div>
-        </div>
-      </div>
+  async function saveForm() {
+    if (!organizationId) {
+      setFormError('Choose an organization before saving a form.')
+      return
+    }
+    if (!formName.trim()) {
+      setFormError('Enter a form name.')
+      return
+    }
+    if (!formTitle.trim()) {
+      setFormError('Enter a form title.')
+      return
+    }
+    if (fields.length === 0) {
+      setFormError('Add at least one field before saving this form.')
+      return
+    }
 
-      {!previewMode && <aside className="form-builder-panel form-field-settings">
-        {selectedField
-          ? <>
-            <div className="form-builder-panel-heading"><span className="form-builder-panel-icon settings"><Settings2 size={16} /></span><div><h2>Field settings</h2><p>Customize this field</p></div></div>
-            <label className="form-setting-control"><span>Label</span><input value={selectedField.label} onChange={(event) => updateSelectedField('label', event.target.value)} /></label>
-            <label className="form-setting-control"><span>Placeholder</span><input value={selectedField.placeholder} onChange={(event) => updateSelectedField('placeholder', event.target.value)} /></label>
-            {selectedField.type === 'select' && <label className="form-setting-control form-select-options-control"><span>Options <small>One per line</small></span><textarea aria-label="Dropdown options, one per line" value={(selectedField.options || []).join('\n')} onChange={(event) => updateSelectedField('options', event.target.value.split('\n'))} rows="5" /></label>}
-            <label className="form-required-setting"><input type="checkbox" checked={selectedField.required} onChange={(event) => updateSelectedField('required', event.target.checked)} /><span><strong>Required field</strong><small>People must fill this out</small></span></label>
-            <div className="form-setting-type"><span>FIELD TYPE</span><strong>{selectedField.type === 'select' ? 'Dropdown' : selectedField.type === 'textarea' ? 'Long text' : selectedField.type === 'tel' ? 'Phone number' : selectedField.type === 'email' ? 'Email address' : 'Short text'}</strong></div>
-            <button type="button" className="form-delete-field" onClick={removeSelectedField}><Trash2 size={15} /> Remove field</button>
-          </>
-          : <div className="form-settings-empty"><span className="form-builder-panel-icon settings"><Settings2 size={16} /></span><h2>Form settings</h2><p>Select a field to edit it, or add a new field to your form.</p></div>}
-      </aside>}
-    </div>
-  </section>
+    const extraFieldNames = new Set()
+    for (const field of fields) {
+      if (field.isCoreLeadField) continue
+
+      const fieldName = field.fieldName?.trim() || ''
+      if (!fieldName) {
+        setFormError('Enter a field name for each extra field.')
+        return
+      }
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(fieldName)) {
+        setFormError('Extra field names must start with a letter and contain only letters, numbers, and underscores.')
+        return
+      }
+
+      const normalizedName = normalizeFieldName(fieldName)
+      if (reservedLeadFieldNames.has(normalizedName)) {
+        setFormError('Extra field names cannot use a built-in Lead field name.')
+        return
+      }
+      if (extraFieldNames.has(normalizedName)) {
+        setFormError('Extra field names must be unique.')
+        return
+      }
+      extraFieldNames.add(normalizedName)
+    }
+
+    const request = {
+      formName: formName.trim(),
+      title: formTitle.trim(),
+      fields: fields.map((field, index) => ({
+        fieldName: field.fieldName?.trim() || `field_${index + 1}`,
+        fieldLabel: field.label.trim(),
+        required: Boolean(field.required),
+        defaultValue: field.placeholder || '',
+        type: apiFieldTypes[field.type] || 'TEXT',
+        ...(field.type === 'select'
+          ? { options: (field.options || []).map((option) => option.trim()).filter(Boolean) }
+          : {}),
+      })),
+      active,
+      expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
+    }
+
+    setSaving(true)
+    setFormError(null)
+    try {
+      const result = formId
+        ? await leadFormModel.updateForm(organizationId, formId, request)
+        : await leadFormModel.createForm(organizationId, request)
+      const savedId = result.id || result.formId || formId
+      if (!savedId) throw new Error('The server did not return the saved form ID.')
+
+      setFormId(savedId)
+      setIsDirty(false)
+      showToast?.(formId ? 'Form changes saved.' : 'Form created.')
+      await refreshSavedForms()
+    } catch (error) {
+      const message = error.message || 'Could not save this form.'
+      setFormError(message)
+      showToast?.(message, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteForm() {
+    if (!organizationId || !formId) return
+    if (!window.confirm(`Delete "${formName}"? This cannot be undone.`)) return
+
+    setDeleting(true)
+    setFormError(null)
+    try {
+      await leadFormModel.deleteForm(organizationId, formId)
+      startNewForm()
+      showToast?.('Form deleted.')
+      setBuilderOpen(false)
+      setFormId(null)
+      await refreshSavedForms()
+    } catch (error) {
+      const message = error.message || 'Could not delete this form.'
+      setFormError(message)
+      showToast?.(message, 'error')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  if (!builderOpen) {
+    return <LeadFormsList
+      savedForms={savedForms}
+      loadingForms={loadingForms}
+      formsError={formsError}
+      loadingForm={loadingForm}
+      updatingFormId={updatingFormId}
+      onRetry={refreshSavedForms}
+      onCreate={startNewForm}
+      onOpen={openSavedForm}
+      onToggleActive={toggleFormActive}
+    />
+  }
+
+  return <LeadFormEditor
+    organizationId={organizationId}
+    organizationName={organizationName}
+    formId={formId}
+    formName={formName}
+    setFormName={setFormName}
+    formTitle={formTitle}
+    setFormTitle={setFormTitle}
+    fields={fields}
+    active={active}
+    setActive={setActive}
+    expiresAt={expiresAt}
+    setExpiresAt={setExpiresAt}
+    selectedFieldId={selectedFieldId}
+    selectedField={selectedField}
+    currentSavedForm={currentSavedForm}
+    loadingForms={loadingForms}
+    loadingForm={loadingForm}
+    formsError={formsError}
+    formError={formError}
+    refreshSavedForms={refreshSavedForms}
+    saving={saving}
+    deleting={deleting}
+    isDirty={isDirty}
+    previewMode={previewMode}
+    setPreviewMode={setPreviewMode}
+    submitted={submitted}
+    setSubmitted={setSubmitted}
+    markDirty={markDirty}
+    onBack={() => setBuilderOpen(false)}
+    saveForm={saveForm}
+    deleteForm={deleteForm}
+    startNewForm={startNewForm}
+    addField={addField}
+    setSelectedFieldId={setSelectedFieldId}
+    updateSelectedField={updateSelectedField}
+    removeSelectedField={removeSelectedField}
+  />
 }

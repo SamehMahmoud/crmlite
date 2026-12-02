@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg?v=1}">
+    <link rel="stylesheet" th:href="@{/css/lead-form.css}">
+    <title th:text="${leadForm.title}">Lead form</title>
+</head>
+<body class="lead-form-page">
+<main class="form-preview-card">
+    <div class="form-preview-brand">
+        <span class="form-preview-brand-mark" aria-hidden="true"
+              th:text="${#strings.toUpperCase(#strings.substring(organization.name, 0, 1))}">O</span>
+        <span th:text="${organization.name}">Your organization</span>
+    </div>
+    <div class="form-preview-heading">
+        <h1 th:text="${leadForm.title}">Lead form</h1>
+    </div>
+    <p class="form-submission-success" th:if="${submitted}" role="status">
+        Thank you. Your information has been submitted.
+    </p>
+    <p class="form-submission-error" th:if="${submissionError}" th:text="${submissionError}" role="alert"></p>
+    <form class="form-preview-fields" th:unless="${submitted}"
+          th:action="@{/{formId}(formId=${leadForm.id})}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <div class="form-preview-field preview-field-readonly" th:each="field : ${leadForm.fields}">
+            <label class="form-preview-field-label" th:for="${field.fieldName}">
+                <span th:text="${field.fieldLabel}">Field</span>
+                <span class="form-required-marker" th:if="${field.required}" aria-hidden="true">*</span>
+            </label>
+            <textarea th:if="${field.type.name() == 'LONG_TEXT'}"
+                      th:id="${field.fieldName}"
+                      th:name="${field.fieldName}"
+                      th:required="${field.required}"
+                      th:placeholder="${field.defaultValue}"
+                      th:text="${submittedValues != null ? submittedValues[field.fieldName] : ''}"></textarea>
+            <select th:if="${field.type.name() == 'DROP_DOWN'}"
+                    th:id="${field.fieldName}"
+                    th:name="${field.fieldName}"
+                    th:required="${field.required}">
+                <option value="" disabled
+                        th:selected="${submittedValues == null or submittedValues[field.fieldName] == null or submittedValues[field.fieldName] == ''}"
+                        th:text="${#strings.isEmpty(field.defaultValue) ? 'Choose an option' : field.defaultValue}">Choose an option</option>
+                <option th:each="option : ${field.options}"
+                        th:value="${option}"
+                        th:selected="${submittedValues != null and submittedValues[field.fieldName] == option}"
+                        th:text="${option}">Option</option>
+            </select>
+            <input th:if="${field.type.name() != 'LONG_TEXT' and field.type.name() != 'DROP_DOWN'}"
+                   th:id="${field.fieldName}"
+                   th:name="${field.fieldName}"
+                   th:type="${field.type.name() == 'EMAIL' ? 'email' : (field.type.name() == 'PHONE' ? 'tel' : (field.type.name() == 'NUMERIC' ? 'number' : 'text'))}"
+                   th:step="${field.type.name() == 'NUMERIC' ? 'any' : null}"
+                   th:required="${field.required}"
+                   th:value="${submittedValues != null ? submittedValues[field.fieldName] : null}"
+                   th:placeholder="${field.defaultValue}">
+        </div>
+        <button class="form-preview-submit" type="submit">Submit form</button>
+    </form>
+    <div class="form-preview-footer">
+        <span>Powered by CRM Lite</span>
+        <span>Privacy</span>
+    </div>
+</main>
+</body>
+</html>

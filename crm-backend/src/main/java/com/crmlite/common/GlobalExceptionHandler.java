@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.crmlite.domains.auth.exceptions.TokenValidationException;
+import com.crmlite.api.auth.exceptions.TokenValidationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {

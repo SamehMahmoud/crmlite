@@ -8,7 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import com.crmlite.domains.auth.dto.RegistrationRequest;
+import com.crmlite.api.auth.dto.RegistrationRequest;
 
 import java.util.Set;
 

@@ -21,10 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
-import com.crmlite.domains.auth.entities.User;
-import com.crmlite.domains.auth.repos.UserRepository;
-import com.crmlite.domains.auth.services.CrmUserDetails;
-import com.crmlite.domains.auth.services.CrmUserDetailsService;
+import com.crmlite.api.auth.entities.User;
+import com.crmlite.api.auth.repos.UserRepository;
+import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.auth.services.CrmUserDetailsService;
 
 
 @ExtendWith(MockitoExtension.class)

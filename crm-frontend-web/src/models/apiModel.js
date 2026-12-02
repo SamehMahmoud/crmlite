@@ -1,4 +1,4 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://api.crmlite.test:8080/api/v1').replace(/\/$/, '')
+const API_URL = (import.meta.env.VITE_API_URL || 'http://api.crmlite.test/api/v1').replace(/\/$/, '')
 const ACCESS_TOKEN_KEY = 'crm_access_token'
 const REFRESH_TOKEN_KEY = 'crm_refresh_token'
 let refreshInFlight

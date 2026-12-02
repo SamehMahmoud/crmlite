@@ -11,13 +11,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cglib.core.ReflectUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.crmlite.domains.auth.entities.RefreshToken;
-import com.crmlite.domains.auth.entities.User;
-import com.crmlite.domains.auth.exceptions.TokenValidationException;
-import com.crmlite.domains.auth.repos.RefreshTokenRepository;
-import com.crmlite.domains.auth.services.CrmUserDetails;
-import com.crmlite.domains.auth.services.CrmUserDetailsService;
-import com.crmlite.domains.auth.services.RefreshTokenService;
+import com.crmlite.api.auth.entities.RefreshToken;
+import com.crmlite.api.auth.entities.User;
+import com.crmlite.api.auth.exceptions.TokenValidationException;
+import com.crmlite.api.auth.repos.RefreshTokenRepository;
+import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.auth.services.CrmUserDetailsService;
+import com.crmlite.api.auth.services.RefreshTokenService;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;

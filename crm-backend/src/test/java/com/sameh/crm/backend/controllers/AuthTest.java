@@ -15,10 +15,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.crmlite.domains.auth.controllers.Auth;
-import com.crmlite.domains.auth.dto.AuthenticationRequest;
-import com.crmlite.domains.auth.dto.AuthenticationResponse;
-import com.crmlite.domains.auth.services.AuthenticationService;
+import com.crmlite.api.auth.controllers.Auth;
+import com.crmlite.api.auth.dto.AuthenticationRequest;
+import com.crmlite.api.auth.dto.AuthenticationResponse;
+import com.crmlite.api.auth.services.AuthenticationService;
 
 @WebMvcTest (Auth.class)
 public class AuthTest {
