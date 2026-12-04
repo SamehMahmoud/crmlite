@@ -19,7 +19,7 @@ import com.crmlite.api.organization.dto.UserMembershipInvitationDTO;
 import com.crmlite.api.organization.services.MembershipInvitationService;
 
 @RestController 
-@RequestMapping(Constant.BASE_PATH + "/users/me/invitations")
+@RequestMapping(Constant.API_PATH + "/users/me/invitations")
 public class Invitations {
 
     private MembershipInvitationService membershipInvitationService;

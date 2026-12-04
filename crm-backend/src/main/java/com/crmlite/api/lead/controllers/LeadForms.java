@@ -22,7 +22,7 @@ import com.crmlite.api.lead.dto.LeadFormRequest;
 import com.crmlite.api.lead.services.LeadFormService;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/organizations/{organizationId}/forms")
+@RequestMapping(Constant.API_PATH + "/organizations/{organizationId}/forms")
 public class LeadForms {
 
     private LeadFormService service;

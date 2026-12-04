@@ -1,10 +1,13 @@
 package com.crmlite.api.lead.services;
 
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.time.Instant;
 import java.time.temporal.ChronoField;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalUnit;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,18 +20,24 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import com.crmlite.common.CRUD;
+import com.crmlite.common.Constant;
 import com.crmlite.api.audit.event.CrudEvent;
 import com.crmlite.api.auth.services.CrmUserDetails;
 import com.crmlite.api.lead.dto.LeadFormDTO;
 import com.crmlite.api.lead.dto.LeadFormPreviewDTO;
 import com.crmlite.api.lead.dto.LeadFormRequest;
 import com.crmlite.api.lead.entities.LeadForm;
+import com.crmlite.api.lead.entities.LeadSource;
+import com.crmlite.api.lead.entities.LeadSourceType;
 import com.crmlite.api.lead.repos.LeadFormRepository;
+import com.crmlite.api.lead.repos.LeadSourceRepository;
 
 @Service
 public class LeadFormService {
 
     private LeadFormRepository repository;
+
+    private LeadSourceRepository leadSourceRepository;
 
     @Value("${lead.form.baseURL}")
     private String formBaseURL;
@@ -42,8 +51,13 @@ public class LeadFormService {
 
     private FormTokenService tokenService;
 
-    public LeadFormService(LeadFormRepository repository, FormTokenService tokenService){
+    public LeadFormService(
+            LeadFormRepository repository,
+            LeadSourceRepository leadSourceRepository,
+            FormTokenService tokenService
+    ) {
         this.repository = repository;
+        this.leadSourceRepository = leadSourceRepository;
         this.tokenService = tokenService;
     }
 
@@ -65,8 +79,17 @@ public class LeadFormService {
         form.setOrgId(organizationId);
         form.setCreatedBy(user.getId());
         form.setCreatedAt(Instant.now());
+        String sharedId = UUID.randomUUID().toString();
+        form.setId(sharedId);
+
+        LeadSource leadSource = new LeadSource();
+        leadSource.setId(sharedId);
+        leadSource.setName(form.getFormName());
+        leadSource.setType(LeadSourceType.WEBSITE.name());
+        this.leadSourceRepository.save(leadSource);
 
         LeadForm saved = this.repository.save(form);
+
         eventPublisher.publishEvent(new CrudEvent(this, user, CRUD.CREATE, SOURCE_TYPE));
 
         return new LeadFormDTO(saved);
@@ -137,11 +160,11 @@ public class LeadFormService {
         String baseUrl = this.formBaseURL;
         if(baseUrl.endsWith("/"))
             baseUrl = baseUrl.substring(0, baseUrl.length()-1);
-        if(expiration == null)
-            expiration = Instant.now().plus(365*6, ChronoUnit.DAYS);
-        //String token = generateToken(formId, expiration);
-        return baseUrl + "/" + formId;
+        String urlStr = formBaseURL + "/" + Constant.FORM_PATH + "/" + formId;
+        urlStr = urlStr.replaceAll("(?<!:)//+", "/");
+        return urlStr;
     }
+
 
 
 

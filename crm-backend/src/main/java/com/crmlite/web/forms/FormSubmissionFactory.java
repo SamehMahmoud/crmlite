@@ -3,6 +3,7 @@ package com.crmlite.web.forms;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -11,14 +12,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.crmlite.api.lead.dto.LeadRequest;
 import com.crmlite.api.lead.entities.LeadForm;
 import com.crmlite.api.lead.entities.LeadFormField;
 
 @Component
 public class FormSubmissionFactory {
 
-    public LeadFormSubmission create(LeadForm form, Map<String, String> submittedValues) {
-        LeadFormSubmission submission = new LeadFormSubmission();
+    public LeadRequest create(LeadForm form, Map<String, String> submittedValues) {
+        LeadRequest request = new LeadRequest();
+        request.setExtraAttributes(new LinkedHashMap<>());
         Map<String, String> values = submittedValues == null ? Map.of() : submittedValues;
         Set<String> assignedLeadFields = new HashSet<>();
 
@@ -51,19 +54,32 @@ public class FormSubmissionFactory {
 
                 validateFieldValue(field, value);
                 if (leadField == null) {
-                    submission.getExtraFields().put(field.getFieldName(), value);
+                    request.getExtraAttributes().put(field.getFieldName(), value);
                 } else {
                     validateLeadFieldValue(leadField, value);
-                    submission.setLeadFieldValue(leadField, value);
+                    setLeadFieldValue(request, leadField, value);
                 }
             }
         }
 
-        if (submission.getName() == null || submission.getName().isBlank()) {
+        if (request.getName() == null || request.getName().isBlank()) {
             throw invalidSubmission("This form must include a completed full name field.");
         }
 
-        return submission;
+        return request;
+    }
+
+    private void setLeadFieldValue(LeadRequest request, String fieldName, String value) {
+        switch (fieldName) {
+            case "name" -> request.setName(value);
+            case "email" -> request.setEmail(value);
+            case "phone" -> request.setPhone(value);
+            case "companyName" -> request.setCompanyName(value);
+            case "jobTitle" -> request.setJobTitle(value);
+            case "website" -> request.setWebsite(value);
+            case "budget" -> request.setBudget(new BigDecimal(value));
+            default -> throw new IllegalArgumentException("Unknown Lead field: " + fieldName);
+        }
     }
 
     private void validateFieldValue(LeadFormField field, String value) {

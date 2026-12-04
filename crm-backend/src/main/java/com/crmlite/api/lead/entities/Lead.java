@@ -12,7 +12,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
@@ -52,15 +55,15 @@ public class Lead {
     @Column(name = "created_by", length = 36)
     private String createdBy;
 
+    @Column(name = "assignee_user_id", length = 36)
+    private String assigneeUserId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "source_type", nullable = false, length = 30)
-    private LeadSourceType sourceType;
-
-    @Column(name="lead_form_id", length = 36)
-    private String leadFormId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lead_source_id")
+    private LeadSource leadSource;
 
     @Column(name="budget", precision = 15, scale = 2)
     private BigDecimal budget;
@@ -91,13 +94,11 @@ public class Lead {
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
 
+    public String getAssigneeUserId() { return assigneeUserId; }
+    public void setAssigneeUserId(String assigneeUserId) { this.assigneeUserId = assigneeUserId; }
+
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
-
-    public LeadSourceType getSourceType() { return sourceType; }
-    public void setSourceType(LeadSourceType sourceType) { this.sourceType = sourceType; }
-
-    
 
     public String getCompanyName() {
         return companyName;
@@ -131,12 +132,12 @@ public class Lead {
         this.website = website;
     }
 
-    public String getLeadFormId() {
-        return leadFormId;
+    public LeadSource getLeadSource() {
+        return leadSource;
     }
 
-    public void setLeadFormId(String leadFormId) {
-        this.leadFormId = leadFormId;
+    public void setLeadSource(LeadSource leadSource) {
+        this.leadSource = leadSource;
     }
 
     public BigDecimal getBudget() {

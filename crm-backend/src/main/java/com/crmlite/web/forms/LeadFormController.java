@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.crmlite.common.Constant;
 
 @Controller
-@RequestMapping("/{form-id}")
+@RequestMapping(Constant.FORM_PATH + "/{form-id}")
 public class LeadFormController {
 
     private final WebLeadFomService formService;

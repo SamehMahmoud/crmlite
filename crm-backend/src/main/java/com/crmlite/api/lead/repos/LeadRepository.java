@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.crmlite.api.lead.dto.LeadDTO;
+import com.crmlite.api.lead.dto.LeadPreviewDTO;
 import com.crmlite.api.lead.dto.LeadStatusSummary;
 import com.crmlite.api.lead.entities.Lead;
 
@@ -17,7 +19,80 @@ import java.util.Optional;
 @Repository
 public interface LeadRepository extends JpaRepository<Lead, String> {
 
-    Page<Lead> findAllByOrgId(String organizationId, Pageable pageable);
+    @Query("""
+        SELECT new com.crmlite.api.lead.dto.LeadPreviewDTO(
+            lead.id,
+            lead.name,
+            lead.email,
+            lead.phone,
+            lead.jobTitle,
+            lead.companyName,
+            lead.website,
+            lead.status,
+            leadSource.name,
+            leadSource.type,
+            lead.createdAt
+        )
+        FROM Lead lead
+        LEFT JOIN lead.leadSource leadSource
+        WHERE lead.orgId = :organizationId
+    """)
+    Page<LeadPreviewDTO> findLeadPreviewsByOrgId(@Param("organizationId") String organizationId, Pageable pageable);
+
+    @Query("""
+        SELECT new com.crmlite.api.lead.dto.LeadPreviewDTO(
+            lead.id,
+            lead.name,
+            lead.email,
+            lead.phone,
+            lead.jobTitle,
+            lead.companyName,
+            lead.website,
+            lead.status,
+            leadSource.name,
+            leadSource.type,
+            lead.createdAt
+        )
+        FROM Lead lead
+        LEFT JOIN lead.leadSource leadSource
+        WHERE lead.orgId = :organizationId AND lead.assigneeUserId = :userId
+    """)
+    Page<LeadPreviewDTO> findAssignedLeadPreviewsByOrgId(
+            @Param("organizationId") String organizationId,
+            @Param("userId") String userId,
+            Pageable pageable);
+
+    @Query("""
+        SELECT new com.crmlite.api.lead.dto.LeadDTO(
+            lead.id,
+            lead.name,
+            lead.status,
+            lead.orgId,
+            lead.jobTitle,
+            lead.companyName,
+            lead.phone,
+            lead.email,
+            lead.website,
+            lead.createdBy,
+            lead.createdAt,
+            leadSource.id,
+            leadSource.name,
+            leadSource.type,
+            lead.budget,
+            lead.extraFields,
+            lead.assigneeUserId,
+            creator.username,
+            assignee.username
+        )
+        FROM Lead lead
+        LEFT JOIN lead.leadSource leadSource
+        LEFT JOIN User creator ON creator.id = lead.createdBy
+        LEFT JOIN User assignee ON assignee.id = lead.assigneeUserId
+        WHERE lead.id = :leadId AND lead.orgId = :organizationId
+    """)
+    Optional<LeadDTO> findLeadDTOByIdAndOrgId(
+            @Param("leadId") String leadId,
+            @Param("organizationId") String organizationId);
 
     Optional<Lead> findByIdAndOrgId(String leadId, String organizationId);
 

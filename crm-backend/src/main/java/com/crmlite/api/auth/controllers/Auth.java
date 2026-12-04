@@ -27,7 +27,7 @@ import java.time.Duration;
 import java.util.Map;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/auth")
+@RequestMapping(Constant.API_PATH + "/auth")
 public class Auth {
 
 

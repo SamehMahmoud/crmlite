@@ -13,7 +13,7 @@ import com.crmlite.api.lead.dto.LeadStatusSummary;
 import com.crmlite.api.lead.services.LeadService;
 
 @RestController 
-@RequestMapping(Constant.BASE_PATH + "/organizations/{organizationId}/summaries/leads")
+@RequestMapping(Constant.API_PATH + "/organizations/{organizationId}/summaries/leads")
 public class LeadSummary {
 
     private LeadService leadService;

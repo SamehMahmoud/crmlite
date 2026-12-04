@@ -15,7 +15,7 @@ import com.crmlite.api.auth.services.UserService;
 import jakarta.validation.Valid;
 
 @RestController()
-@RequestMapping(path = Constant.BASE_PATH + "/users")
+@RequestMapping(path = Constant.API_PATH + "/users")
 public class Users {
 
 

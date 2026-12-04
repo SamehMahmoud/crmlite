@@ -22,7 +22,7 @@
     </p>
     <p class="form-submission-error" th:if="${submissionError}" th:text="${submissionError}" role="alert"></p>
     <form class="form-preview-fields" th:unless="${submitted}"
-          th:action="@{/{formId}(formId=${leadForm.id})}" method="post">
+          th:action="@{/public/{formId}(formId=${leadForm.id})}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <div class="form-preview-field preview-field-readonly" th:each="field : ${leadForm.fields}">
             <label class="form-preview-field-label" th:for="${field.fieldName}">

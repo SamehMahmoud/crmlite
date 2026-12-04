@@ -1,7 +1,10 @@
 package com.crmlite.api.lead.dto;
 
-import java.util.List;
-import com.crmlite.api.lead.entities.LeadSourceType;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 
 /** Data accepted by lead services. Organization ownership is supplied separately. */
 public class LeadRequest {
@@ -11,8 +14,10 @@ public class LeadRequest {
     private String phone;
     private String email;
     private String website;
+    private String companyName;
+    private BigDecimal budget;
+    private Map<String, String> extraAttributes = new LinkedHashMap<>();
     private String intrest;
-    private LeadSourceType sourceType;
 
 
     public String getName() { return name; }
@@ -30,8 +35,16 @@ public class LeadRequest {
     public String getWebsite() { return website; }
     public void setWebsite(String website) { this.website = website; }
 
-    public LeadSourceType getSourceType() { return sourceType; }
-    public void setSourceType(LeadSourceType sourceType) { this.sourceType = sourceType; }
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
+
+    public BigDecimal getBudget() { return budget; }
+    public void setBudget(BigDecimal budget) { this.budget = budget; }
+
+    public Map<String, String> getExtraAttributes() { return extraAttributes; }
+    public void setExtraAttributes(Map<String, String> extraAttributes) {
+        this.extraAttributes = extraAttributes == null ? new LinkedHashMap<>() : extraAttributes;
+    }
 
     public String getIntrest() {
         return intrest;

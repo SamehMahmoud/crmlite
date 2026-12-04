@@ -190,9 +190,15 @@ CREATE INDEX contact_organization_idx ON CONTACT(org_id);
 ---------------------------- Lead -----------------------------
 
 
+CREATE TABLE LEAD_SOURCE(
+    id varchar(36) PRIMARY KEY,
+    name varchar (50) NOT NULL,
+    type varchar(50) NOT NULL
+);
+
 
 CREATE TABLE LEAD_FORM(
-    id varchar(36) PRIMARY KEY,
+    id varchar(36) PRIMARY KEY REFERENCES LEAD_SOURCE(id),
     form_name varchar(50) NOT NULL,
     org_id varchar(36) NOT NULL REFERENCES ORGANIZATION(id),
     form_title varchar(50),
@@ -221,14 +227,13 @@ CREATE TABLE LEAD(
     intrest varchar(200),
     budget NUMERIC(15, 2),
     extra_attributes JSONB,
-    source_type varchar(30) NOT NULL,
     assignee_user_id varchar(36) REFERENCES APP_USER(id),
-    lead_form_id varchar(36) REFERENCES LEAD_FORM(id)
+    lead_source_id varchar(36) REFERENCES LEAD_SOURCE(id)
 );
 
 CREATE INDEX lead_org_idx ON LEAD(org_id, status);
 CREATE INDEX lead_org_assignee_idx ON LEAD(org_id, assignee_user_id);
-CREATE INDEX lead_form_id_idx ON LEAD(lead_form_id);
+CREATE INDEX lead_source_id_idx ON LEAD(lead_source_id);
 
 
 

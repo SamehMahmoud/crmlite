@@ -21,7 +21,7 @@ import com.crmlite.api.contact.services.ContactService.AddressSlot;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/organizations/{organizationId}/contacts/{contactId}/address")
+@RequestMapping(Constant.API_PATH + "/organizations/{organizationId}/contacts/{contactId}/address")
 public class ContactAddresses {
 
     private final ContactService contactService;

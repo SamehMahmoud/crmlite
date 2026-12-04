@@ -19,12 +19,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.crmlite.common.Constant;
 import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.lead.dto.LeadDTO;
+import com.crmlite.api.lead.dto.LeadPreviewDTO;
 import com.crmlite.api.lead.dto.LeadRequest;
-import com.crmlite.api.lead.entities.Lead;
 import com.crmlite.api.lead.services.LeadService;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/organizations/{organizationId}/leads")
+@RequestMapping(Constant.API_PATH + "/organizations/{organizationId}/leads")
 public class Leads {
 
     private final LeadService leadService;
@@ -34,20 +35,23 @@ public class Leads {
     }
 
     @PostMapping
-    public ResponseEntity<Lead> createLead(
+    public ResponseEntity<LeadDTO> createLead(
             @PathVariable String organizationId,
             @RequestBody LeadRequest request,
             @AuthenticationPrincipal CrmUserDetails user
     ) {
-        Lead lead = leadService.create(request, organizationId, user);
+        LeadDTO lead = leadService.create(request, organizationId, user);
         return ResponseEntity.status(HttpStatus.CREATED).body(lead);
     }
 
+    // Lead list requests return the preview projection rather than the Lead entity.
     @GetMapping
-    public ResponseEntity<Page<Lead>> getLeads(
+    public ResponseEntity<Page<LeadPreviewDTO>> getLeads(
             @PathVariable String organizationId,
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "pageSize", defaultValue = "12") int pageSize
+            @RequestParam(name = "pageSize", defaultValue = "12") int pageSize,
+            @RequestParam(name = "myleads", defaultValue = "false") boolean myLeads,
+            @AuthenticationPrincipal CrmUserDetails user
     ) {
         if (page < 0 || pageSize < 1 || pageSize > 100) {
             return ResponseEntity.badRequest().build();
@@ -55,11 +59,15 @@ public class Leads {
 
         Pageable pageable = PageRequest.of(page, pageSize,
                 Sort.by("createdAt").descending().and(Sort.by("id").ascending()));
-        return ResponseEntity.ok(leadService.getLeads(organizationId, pageable));
+        return ResponseEntity.ok(leadService.getLeads(
+                organizationId,
+                pageable,
+                myLeads,
+                user == null ? null : user.getId()));
     }
 
     @GetMapping("/{leadId}")
-    public ResponseEntity<Lead> getLead(
+    public ResponseEntity<LeadDTO> getLead(
             @PathVariable String organizationId,
             @PathVariable String leadId
     ) {
@@ -67,7 +75,7 @@ public class Leads {
     }
 
     @PutMapping("/{leadId}")
-    public ResponseEntity<Lead> updateLead(
+    public ResponseEntity<LeadDTO> updateLead(
             @PathVariable String organizationId,
             @PathVariable String leadId,
             @RequestBody LeadRequest request,

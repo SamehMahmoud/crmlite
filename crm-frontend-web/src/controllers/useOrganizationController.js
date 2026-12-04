@@ -35,6 +35,11 @@ export function useOrganizationController() {
   const [companiesError, setCompaniesError] = useState(null)
   const [leads, setLeads] = useState([])
   const [leadsPage, setLeadsPage] = useState({ page: 0, pageSize: 12, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false })
+  const [leadsMyLeads, setLeadsMyLeads] = useState(false)
+  const [activeLeadId, setActiveLeadId] = useState(null)
+  const [activeLead, setActiveLead] = useState(null)
+  const [leadDetailsLoading, setLeadDetailsLoading] = useState(false)
+  const [leadDetailsError, setLeadDetailsError] = useState(null)
   const [leadsSummary, setLeadsSummary] = useState([])
   const [leadsSummaryOrganizationId, setLeadsSummaryOrganizationId] = useState(null)
   const [leadsLoading, setLeadsLoading] = useState(false)
@@ -70,6 +75,7 @@ export function useOrganizationController() {
   const contactsRequest = useRef(0)
   const companiesRequest = useRef(0)
   const leadsRequest = useRef(0)
+  const leadDetailsRequest = useRef(0)
   const companyOptionsRequest = useRef(0)
   const contactDetailsRequest = useRef(0)
   const contactAssigneesRequest = useRef(0)
@@ -701,8 +707,9 @@ export function useOrganizationController() {
     }
   }
   function showOverview() { setStage('home') }
-  async function showLeads(page = 0) {
+  async function showLeads(page = 0, myLeads = leadsMyLeads) {
     if (!organization?.id) return
+    setLeadsMyLeads(myLeads)
     const requestId = ++leadsRequest.current
     setStage('leads')
     setLeadsLoading(true)
@@ -710,7 +717,7 @@ export function useOrganizationController() {
     setLeadsSummaryError(null)
     try {
       const [leadsResult, summaryResult] = await Promise.allSettled([
-        leadModel.getLeads(organization.id, page, leadsPage.pageSize),
+        leadModel.getLeads(organization.id, page, leadsPage.pageSize, myLeads),
         leadModel.getSummaries(organization.id),
       ])
       if (requestId !== leadsRequest.current) return
@@ -741,6 +748,29 @@ export function useOrganizationController() {
     } finally {
       if (requestId === leadsRequest.current) setLeadsLoading(false)
     }
+  }
+  async function openLeadDetails(leadId) {
+    if (!organization?.id || !leadId) return
+    const requestId = ++leadDetailsRequest.current
+    setActiveLeadId(leadId)
+    setActiveLead(null)
+    setLeadDetailsLoading(true)
+    setLeadDetailsError(null)
+    try {
+      const result = await leadModel.getLead(organization.id, leadId)
+      if (requestId === leadDetailsRequest.current) setActiveLead(result)
+    } catch (error) {
+      if (requestId === leadDetailsRequest.current) setLeadDetailsError(error.message || 'Could not load lead details.')
+    } finally {
+      if (requestId === leadDetailsRequest.current) setLeadDetailsLoading(false)
+    }
+  }
+  function closeLeadDetails() {
+    ++leadDetailsRequest.current
+    setActiveLeadId(null)
+    setActiveLead(null)
+    setLeadDetailsLoading(false)
+    setLeadDetailsError(null)
   }
   function startInviting() {
     setSentInvitationMessage(null)
@@ -773,11 +803,11 @@ export function useOrganizationController() {
     receivedInvitations, selectedInvitationIds, invitationError, acceptingInvitations,
     members, membersPage, membersLoading, membersError, deletingMemberId,
     contacts, contactsPage, contactsLoading, contactsError, activeContactId, activeContact, contactDetailsLoading, contactDetailsError, contactAssignees, contactAssigneesLoading, contactAssigneesError, contactCreateOpen, contactSaving, contactCreateError,
-    companies, companiesPage, companiesLoading, companiesError, leads, leadsPage, leadsSummary, leadsSummaryOrganizationId, leadsLoading, leadsError, leadsSummaryError, companyOptions, companyOptionsLoading, companyOptionsError, companyFormOpen, activeCompany, companySaving, companyFormError, deletingCompanyId,
+    companies, companiesPage, companiesLoading, companiesError, leads, leadsPage, leadsMyLeads, activeLeadId, activeLead, leadDetailsLoading, leadDetailsError, leadsSummary, leadsSummaryOrganizationId, leadsLoading, leadsError, leadsSummaryError, companyOptions, companyOptionsLoading, companyOptionsError, companyFormOpen, activeCompany, companySaving, companyFormError, deletingCompanyId,
     teamTab, sentInvitations, sentInvitationsPage, sentInvitationsLoading, sentInvitationsError, revokingInvitationId, inviteModalOpen,
     loadWorkspace, createOrganization, inviteMember, finishInviting, signOut,
     dismissMessage, dismissInvitationMessage, dismissSentInvitationMessage, showToast,
-    showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showLeads, showContacts, showCompanies, openCompanyCreate, openCompanyEdit, closeCompanyForm, saveCompany, deleteCompany, openContactDetails, closeContactDetails, loadContactAssignees,
+    showMembers, removeMember, showSentInvitations, revokeSentInvitation, showOverview, showLeads, openLeadDetails, closeLeadDetails, showContacts, showCompanies, openCompanyCreate, openCompanyEdit, closeCompanyForm, saveCompany, deleteCompany, openContactDetails, closeContactDetails, loadContactAssignees,
     openContactCreate, closeContactCreate, createContact, patchContact, updateContactAddress, loadCompanyOptions, createCompanyForContact, startInviting, closeInviteModal,
     toggleInvitation, acceptSelectedInvitations, acceptInvitation, rejectInvitation,
   }

@@ -29,7 +29,7 @@ import com.crmlite.api.organization.services.OrganizationService;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/organizations")
+@RequestMapping(Constant.API_PATH + "/organizations")
 public class Org {
 
     private final OrganizationService organizationService;

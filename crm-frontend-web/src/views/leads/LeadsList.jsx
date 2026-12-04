@@ -1,19 +1,27 @@
 import { useMemo, useState } from 'react'
 import { BadgeCheck, CircleDot, Globe2, Mail, Phone, Search, Target, UserRound } from 'lucide-react'
 
+/**
+ * @typedef {Object} LeadPreviewDTO
+ * @property {string} id
+ * @property {string} name
+ * @property {string|null} email
+ * @property {string|null} phone
+ * @property {string|null} jobTitle
+ * @property {string|null} companyName
+ * @property {string|null} website
+ * @property {string} status
+ * @property {string|null} leadSourceName
+ * @property {string|null} leadSourceType
+ * @property {string} createdAt
+ */
+
 const statusLabels = {
   NEW: 'New',
   CONTACTED: 'Contacted',
   QUALIFIED: 'Qualified',
   DISQUALIFIED: 'Disqualified',
   CONVERTED: 'Converted',
-}
-
-const sourceLabels = {
-  MANUAL: 'Manual entry',
-  LANDING_PAGE: 'Landing page',
-  API: 'API',
-  IMPORT: 'Import',
 }
 
 function LeadStatus({ status }) {
@@ -35,7 +43,15 @@ function summaryTotal(summaries, fallback) {
     : fallback
 }
 
-export default function LeadsList({ leads, pageInfo, summaries, loading, error, summaryError, onPage, onReload, hidden }) {
+/**
+ * @param {Object} props
+ * @param {LeadPreviewDTO[]} props.leads
+ * @param {boolean} props.myLeads
+ * @param {(page: number) => void} props.onPage
+ * @param {(enabled: boolean) => void} props.onMyLeadsChange
+ * @param {(leadId: string) => void} props.onOpenLead
+ */
+export default function LeadsList({ leads, pageInfo, myLeads, summaries, loading, error, summaryError, onOpenLead, onPage, onMyLeadsChange, onReload, hidden }) {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
 
@@ -50,7 +66,8 @@ export default function LeadsList({ leads, pageInfo, summaries, loading, error, 
         lead.email,
         lead.phone,
         lead.website,
-        sourceLabels[lead.sourceType],
+        lead.leadSourceName,
+        lead.leadSourceType,
       ].filter(Boolean).join(' ').toLowerCase()
       return matchesStatus && (!normalizedSearch || searchableText.includes(normalizedSearch))
     })
@@ -76,10 +93,11 @@ export default function LeadsList({ leads, pageInfo, summaries, loading, error, 
 
     <section className="members-panel leads-panel" aria-labelledby="leads-list-title">
       <div className="leads-toolbar">
-        <div className="leads-panel-title"><h2 id="leads-list-title">All leads</h2><p>Search and organize your prospects</p></div>
+        <div className="leads-panel-title"><h2 id="leads-list-title">{myLeads ? 'My leads' : 'All leads'}</h2><p>Search and organize your prospects</p></div>
         <div className="leads-controls">
           <label className="leads-search"><Search size={17} /><input type="search" aria-label="Search leads on this page" placeholder="Search this page..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
           <label className="leads-status-filter"><span className="sr-only">Filter by status</span><select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">All statuses</option>{Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+          <label className="leads-my-filter"><input type="checkbox" checked={myLeads} onChange={(event) => onMyLeadsChange(event.target.checked)} /><span>My leads</span></label>
         </div>
       </div>
 
@@ -96,20 +114,20 @@ export default function LeadsList({ leads, pageInfo, summaries, loading, error, 
                 const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
                 const companyAndTitle = [lead.jobTitle, lead.companyName].filter(Boolean).join(' · ')
                 return <tr key={lead.id}>
-                  <td><div className="lead-identity"><span className="lead-avatar">{initials || '?'}</span><span><strong>{name}</strong><small>{companyAndTitle || 'No title or company added'}</small></span></div></td>
+                  <td><div className="lead-identity"><span className="lead-avatar">{initials || '?'}</span><span><strong><button type="button" className="lead-name-button" onClick={() => onOpenLead(lead.id)}>{name}</button></strong><small>{companyAndTitle || 'No title or company added'}</small></span></div></td>
                   <td><div className="lead-contact-details">
                     {lead.email ? <a href={`mailto:${lead.email}`}><Mail size={14} />{lead.email}</a> : <span className="lead-contact-missing"><Mail size={14} />No email</span>}
                     {lead.phone ? <a href={`tel:${lead.phone.replace(/[^\d+*#,;]/g, '')}`}><Phone size={14} />{lead.phone}</a> : <span className="lead-contact-missing"><Phone size={14} />No phone</span>}
                     {lead.website && <a href={/^https?:\/\//i.test(lead.website) ? lead.website : `https://${lead.website}`} target="_blank" rel="noreferrer"><Globe2 size={14} />{lead.website}</a>}
                   </div></td>
-                  <td><span className="lead-source">{sourceLabels[lead.sourceType] || lead.sourceType || '—'}</span></td>
+                  <td><span className="lead-source">{lead.leadSourceName || lead.leadSourceType || '—'}</span></td>
                   <td><LeadStatus status={lead.status} /></td>
                   <td className="lead-date">{formatDate(lead.createdAt)}</td>
                 </tr>
               })}</tbody>
             </table>
           </div>
-          : !error && <div className="leads-empty"><span className="empty-icon"><Search size={22} /></span><strong>{leads.length ? 'No leads match your search' : 'No leads yet'}</strong><p>{leads.length ? 'Try a different name or status filter.' : 'Leads for this organization will appear here.'}</p>{(search || statusFilter !== 'ALL') && <button type="button" className="text-action" onClick={() => { setSearch(''); setStatusFilter('ALL') }}>Clear filters</button>}</div>}
+          : !error && <div className="leads-empty"><span className="empty-icon"><Search size={22} /></span><strong>{leads.length ? 'No leads match your search' : myLeads ? 'No leads assigned to you' : 'No leads yet'}</strong><p>{leads.length ? 'Try a different name or status filter.' : myLeads ? 'Leads assigned to you will appear here.' : 'Leads for this organization will appear here.'}</p>{(search || statusFilter !== 'ALL') && <button type="button" className="text-action" onClick={() => { setSearch(''); setStatusFilter('ALL') }}>Clear filters</button>}</div>}
 
       {!loading && !error && totalPages > 1 && <div className="contacts-pagination"><button type="button" disabled={!pageInfo?.hasPrevious} onClick={() => onPage(currentPage - 1)}>Previous</button><span>Page {currentPage + 1} of {totalPages}</span><button type="button" disabled={!pageInfo?.hasNext} onClick={() => onPage(currentPage + 1)}>Next</button></div>}
     </section>

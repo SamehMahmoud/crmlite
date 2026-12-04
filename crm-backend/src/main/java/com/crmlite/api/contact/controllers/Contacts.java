@@ -32,7 +32,7 @@ import com.crmlite.api.contact.services.ContactService;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/organizations/{organizationId}/contacts")
+@RequestMapping(Constant.API_PATH + "/organizations/{organizationId}/contacts")
 public class Contacts {
 
     private final ContactService contactService;

@@ -40,13 +40,13 @@ public class SecurityConfigs {
     public SecurityFilterChain securityFilterChain(HttpSecurity security, JwtAuthFilter authFilter){
         security.authorizeHttpRequests(
                 auth-> auth.requestMatchers(
-                        Constant.BASE_PATH + "/users",
-                        Constant.BASE_PATH + "/auth/login",
-                        Constant.BASE_PATH + "/auth/refresh",
-                        Constant.BASE_PATH + "/auth/csrf"
+                        Constant.API_PATH + "/users",
+                        Constant.API_PATH + "/auth/login",
+                        Constant.API_PATH + "/auth/refresh",
+                        Constant.API_PATH + "/auth/csrf"
                 ).permitAll()
-                .requestMatchers(HttpMethod.GET, Constant.FORM_PATH + "{form-id}").permitAll()
-                .requestMatchers(HttpMethod.POST, Constant.FORM_PATH + "{form-id}").permitAll()
+                .requestMatchers(HttpMethod.GET, Constant.FORM_PATH + "/{form-id}").permitAll()
+                .requestMatchers(HttpMethod.POST, Constant.FORM_PATH + "/{form-id}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/css/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/favicon.svg").permitAll()
                 .anyRequest().authenticated()

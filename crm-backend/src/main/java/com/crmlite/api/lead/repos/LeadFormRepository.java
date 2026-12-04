@@ -29,7 +29,7 @@ public interface LeadFormRepository extends JpaRepository<LeadForm, String> {
         )
         FROM LeadForm f
         JOIN User u on u.id = f.createdBy
-        LEFT JOIN Lead l on l.leadFormId = f.id
+        LEFT JOIN Lead l on l.leadSource.id = f.id
         WHERE f.orgId = :organizationId
         GROUP BY f.id, u.id
         

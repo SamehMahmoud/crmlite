@@ -27,7 +27,7 @@ import com.crmlite.api.contact.services.CompanyService;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping(Constant.BASE_PATH + "/organizations/{organizationId}/companies")
+@RequestMapping(Constant.API_PATH + "/organizations/{organizationId}/companies")
 public class Companies {
 
     private final CompanyService companyService;
