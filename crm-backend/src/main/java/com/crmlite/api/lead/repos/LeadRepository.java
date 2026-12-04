@@ -67,7 +67,6 @@ public interface LeadRepository extends JpaRepository<Lead, String> {
             lead.id,
             lead.name,
             lead.status,
-            lead.orgId,
             lead.jobTitle,
             lead.companyName,
             lead.phone,

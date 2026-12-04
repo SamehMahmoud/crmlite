@@ -67,15 +67,11 @@ export default function LeadDetailsView({ lead, loading, error, onBack, onRetry 
         <LinkField label="Phone" href={lead.phone ? `tel:${lead.phone.replace(/[^\d+*#,;]/g, '')}` : null} value={lead.phone} icon={Phone} />
         <LinkField label="Website" href={websiteHref} value={lead.website} icon={Globe2} external />
         <DetailField label="Status" value={lead.status} />
-        <DetailField label="Source" value={lead.leadSourceName} />
-        <DetailField label="Source type" value={lead.leadSourceType} />
+        <DetailField label="Lead source" value={lead.leadSource?.name} />
         <DetailField label="Budget" value={lead.budget} />
         <DetailField label="Created by" value={lead.createdByUsername || lead.createdBy} />
         <DetailField label="Created at" value={formatDate(lead.createdAt)} />
         <DetailField label="Assignee" value={lead.assigneeUsername || lead.assigneeUserId} />
-        <DetailField label="Lead source ID" value={lead.leadSourceId} />
-        <DetailField label="Lead ID" value={lead.id} />
-        <DetailField label="Organization ID" value={lead.orgId} />
       </dl>
     </section>
 
