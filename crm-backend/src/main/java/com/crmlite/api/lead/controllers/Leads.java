@@ -40,7 +40,7 @@ public class Leads {
             @RequestBody LeadRequest request,
             @AuthenticationPrincipal CrmUserDetails user
     ) {
-        LeadDTO lead = leadService.create(request, organizationId, user);
+        LeadDTO lead = leadService.createByUser(request, organizationId, user);
         return ResponseEntity.status(HttpStatus.CREATED).body(lead);
     }
 

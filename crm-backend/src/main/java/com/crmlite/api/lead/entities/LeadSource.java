@@ -1,5 +1,6 @@
 package com.crmlite.api.lead.entities;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -19,8 +20,14 @@ public class LeadSource {
     @Column(name = "name", nullable = false, length = 50)
     private String name;
 
+    @Column(name="org_id", nullable = false, length = 36)
+    private String orgId;
+
     @Column(name = "type", nullable = false, length = 50)
     private String type;
+
+    @Column(name="created_at", nullable = false)
+    private Instant createdAt;
 
     public LeadSource() {
     }
@@ -49,10 +56,28 @@ public class LeadSource {
         this.type = type;
     }
 
+    public String getOrgId() {
+        return orgId;
+    }
+
+    public void setOrgId(String orgId) {
+        this.orgId = orgId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     @PrePersist
     protected void onPrePersist() {
         if (id == null) {
             id = UUID.randomUUID().toString();
         }
+        if(createdAt == null)
+            this.createdAt = Instant.now();
     }
 }

@@ -20,6 +20,8 @@ import com.crmlite.api.lead.entities.LeadSource;
 import com.crmlite.api.lead.entities.LeadSourceType;
 import com.crmlite.api.lead.repos.LeadRepository;
 import com.crmlite.api.lead.repos.LeadSourceRepository;
+
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -45,11 +47,44 @@ public class LeadService {
 
     @Transactional
     @PreAuthorize("@organizationAuthorization.isMember(#p1)")
-    public LeadDTO create(LeadRequest leadRequest, String organizationId, CrmUserDetails userDetails) {
+    public LeadDTO createByUser(LeadRequest leadRequest, String organizationId, CrmUserDetails userDetails) {
+
+        if(userDetails == null)
+            throw new IllegalArgumentException("User can't be null");
+
+        LeadSource source = getSource(userDetails.getId(), organizationId, userDetails.getUsername(), "MANUAL_ENTRY");
+
+        LeadDTO leadDTO = createByLeadSource(leadRequest, organizationId, source, userDetails);
+
+        eventPublisher.publishEvent(new CrudEvent(this, userDetails, CRUD.CREATE, SOURCE_TYPE));
+        
+        return leadDTO;
+    }
+
+
+    private LeadSource getSource(String id, String orgId, String nameIfAbsent, String typeIfAbsent){
+        LeadSource leadSource = this.leadSourceRepository.findByIdAndOrgId(id, orgId)
+            .orElseGet(()-> {
+                LeadSource source = new LeadSource();
+                source.setId(id);
+                source.setOrgId(orgId);
+                source.setName(nameIfAbsent);
+                source.setType(typeIfAbsent);
+                source.setCreatedAt(Instant.now());
+                return LeadService.this.leadSourceRepository.save(source);
+            });
+        return leadSource;
+    }
+
+    protected LeadDTO createByLeadSource(
+        LeadRequest leadRequest,
+        String organizationId, 
+        LeadSource source, 
+        CrmUserDetails createdBy){
         Lead lead = new Lead();
         lead.setName(leadRequest.getName());
         lead.setOrgId(organizationId);
-        lead.setCreatedBy(userDetails == null ? null : userDetails.getId());
+        lead.setCreatedBy(createdBy == null ? null : createdBy.getId());
         lead.setJobTitle(leadRequest.getJobTitle());
         lead.setPhone(leadRequest.getPhone());
         lead.setEmail(leadRequest.getEmail());
@@ -57,14 +92,15 @@ public class LeadService {
         lead.setCompanyName(leadRequest.getCompanyName());
         lead.setBudget(leadRequest.getBudget());
         lead.setExtraFields(leadRequest.getExtraAttributes().isEmpty() ? null : leadRequest.getExtraAttributes());
-        LeadSource leadSource = new LeadSource();
-        leadSource.setName("Manual entry");
-        leadSource.setType(LeadSourceType.MANUAL.name());
-        lead.setLeadSource(leadSourceRepository.save(leadSource));
+        lead.setLeadSource(source);
+        Lead saved = this.leadRepository.save(lead);
+        return LeadDTO.fromEntity(lead, source, createdBy);
+    }
 
-        Lead savedLead = leadRepository.save(lead);
-        eventPublisher.publishEvent(new CrudEvent(this, userDetails, CRUD.CREATE, SOURCE_TYPE));
-        return findLeadDTO(savedLead.getId(), organizationId);
+    @Transactional
+    public LeadDTO createBySourceId(LeadRequest leadRequest, String organizationId, String sourceId){
+        LeadSource source = this.leadSourceRepository.findByIdAndOrgId(sourceId, organizationId).orElseThrow(()-> new EntityNotFoundException("Invalid lead source"));
+        return createByLeadSource(leadRequest, organizationId, source, null);
     }
 
 

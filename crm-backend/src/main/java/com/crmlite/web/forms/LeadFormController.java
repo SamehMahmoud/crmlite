@@ -43,7 +43,7 @@ public class LeadFormController {
         try {
             formService.submitForm(formId, submittedValues);
             redirectAttributes.addFlashAttribute("submitted", true);
-            return "redirect:/" + formId;
+            return "redirect:" + Constant.FORM_PATH + "/" + formId;
         } catch (ResponseStatusException exception) {
             if (exception.getStatusCode().value() != HttpStatus.BAD_REQUEST.value()) {
                 throw exception;
