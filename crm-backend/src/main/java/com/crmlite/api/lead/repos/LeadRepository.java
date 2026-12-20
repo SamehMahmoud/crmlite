@@ -2,11 +2,14 @@ package com.crmlite.api.lead.repos;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import jakarta.persistence.LockModeType;
 
 import com.crmlite.api.lead.dto.LeadDTO;
 import com.crmlite.api.lead.dto.LeadPreviewDTO;
@@ -95,6 +98,12 @@ public interface LeadRepository extends JpaRepository<Lead, String> {
 
     Optional<Lead> findByIdAndOrgId(String leadId, String organizationId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT lead FROM Lead lead WHERE lead.id = :leadId AND lead.orgId = :organizationId")
+    Optional<Lead> findByIdAndOrgIdForUpdate(
+            @Param("leadId") String leadId,
+            @Param("organizationId") String organizationId);
+
     @Modifying
     @Query("delete from Lead lead where lead.id = :leadId and lead.orgId = :organizationId")
     int deleteByLeadIdAndOrganizationId(@Param("leadId") String leadId,
@@ -110,6 +119,19 @@ public interface LeadRepository extends JpaRepository<Lead, String> {
         GROUP BY l.status 
     """)
     public List<LeadStatusSummary> getStatusSummaries(@Param("orgId") String orgId);
+
+    @Query("""
+        SELECT new com.crmlite.api.lead.dto.LeadStatusSummary(
+            l.status,
+            COUNT(l)
+        )
+        FROM Lead l
+        WHERE l.orgId = :orgId AND l.assigneeUserId = :assigneeUserId
+        GROUP BY l.status
+    """)
+    List<LeadStatusSummary> getStatusSummariesByOrgIdAndAssigneeUserId(
+            @Param("orgId") String orgId,
+            @Param("assigneeUserId") String assigneeUserId);
 
 
 

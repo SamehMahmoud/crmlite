@@ -563,12 +563,37 @@ h1,.org-card h1 { color: var(--ink); }
 .lead-status.disqualified { color: #9a5d53; background: #fbefed; }
 .lead-status.converted { color: #53744d; background: #edf5e9; }
 .lead-status.unknown { color: #69776e; background: #f0f2f0; }
+.lead-status-help { margin: -7px 0 14px; color: #71878c; font-size: 13px; line-height: 1.5; }
+.lead-status-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lead-status-controls label { color: #526c73; font-size: 13px; font-weight: 600; }
+.lead-status-controls select { min-width: 190px; min-height: 39px; padding: 7px 11px; border: 1px solid #cbdedb; border-radius: 8px; outline: 0; color: #203b46; background: #fff; font: 400 14px 'DM Sans',sans-serif; }
+.lead-status-controls select:focus { border-color: #11a99a; box-shadow: 0 0 0 3px #12a99920; }
+.lead-status-update { min-height: 39px; padding: 0 14px; border-radius: 8px; color: #fff; background: #087c75; font-size: 13px; font-weight: 650; }
+.lead-status-update:hover:not(:disabled) { background: #075e59; }
+.lead-status-update:disabled { color: #aab7b4; background: #edf1ef; cursor: not-allowed; }
+.lead-status-inline-note,.lead-status-error { margin: 8px 0 0; font-size: 12px; }
+.lead-status-inline-note { color: #849499; }
+.lead-status-error { color: #943f36; }
+.lead-status-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.lead-status-history-heading h2 { margin: 0; }
+.lead-status-history-heading h2 > svg { color: #53a99d; }
+.lead-status-history-heading > span { color: #849499; font-size: 12px; }
+.lead-status-history-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.lead-status-history-list li { position: relative; display: flex; gap: 11px; padding: 0 0 17px; }
+.lead-status-history-list li:not(:last-child)::after { position: absolute; top: 19px; bottom: 0; left: 7px; width: 1px; background: #dcebe7; content: ''; }
+.lead-status-history-marker { z-index: 1; display: grid; width: 16px; height: 18px; flex: 0 0 auto; place-items: center; color: #53a99d; background: #fff; }
+.lead-status-history-copy { display: grid; gap: 4px; min-width: 0; }
+.lead-status-history-copy strong { display: inline-flex; align-items: center; gap: 7px; color: #304b54; font-size: 14px; font-weight: 650; }
+.lead-status-history-copy strong svg { color: #8aa7a2; }
+.lead-status-history-copy > span { color: #829499; font-size: 12px; overflow-wrap: anywhere; }
+.lead-history-pagination { padding: 15px 0 0; }
 .lead-date { color: #839087 !important; white-space: nowrap; }
 .leads-empty { display: flex; min-height: 230px; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
 .leads-empty strong { margin-top: 13px; color: #3b4c42; font-size: 15px; }
 .leads-empty p { margin: 6px 0 12px; color: #8c968f; font-size: 13px; }
 @media (max-width: 900px) { .leads-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.leads-toolbar { align-items: flex-start; flex-direction: column; }.leads-controls { width: 100%; }.leads-search { width: auto; flex: 1; } }
 @media (max-width: 560px) { .leads-page { gap: 14px; }.leads-metrics { gap: 9px; }.leads-metric-card { gap: 9px; padding: 12px; }.leads-metric-icon { width: 34px; height: 34px; }.leads-metric-card strong { font-size: 21px; }.leads-metric-card > div > span { font-size: 10px; }.leads-toolbar { padding: 17px 15px 13px; }.leads-controls { align-items: stretch; flex-direction: column; }.leads-search,.leads-status-filter select,.leads-my-filter { width: 100%; }.leads-results-count { padding-inline: 15px; } }
+@media (max-width: 560px) { .lead-status-controls { align-items: stretch; flex-direction: column; }.lead-status-controls label { margin-bottom: -5px; }.lead-status-controls select,.lead-status-update { width: 100%; }.lead-status-history-copy strong { flex-wrap: wrap; } }
 .leads-tabs { display: flex; gap: 5px; width: fit-content; padding: 4px; border: 1px solid #e4e9e4; border-radius: 9px; background: #eef1ed; }
 .leads-tabs button { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 6px; color: #78837b; background: transparent; font-size: 12px; font-weight: 600; transition: color .15s, background .15s, box-shadow .15s; }
 .leads-tabs button:hover { color: #3e5e4d; }

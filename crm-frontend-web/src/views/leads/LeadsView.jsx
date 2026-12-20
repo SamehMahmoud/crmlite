@@ -4,11 +4,11 @@ import LeadFormBuilder from './LeadFormBuilder.jsx'
 import LeadDetailsView from './LeadDetailsView.jsx'
 import LeadsList from './LeadsList.jsx'
 
-export default function LeadsView({ organization, showToast, leads, pageInfo, myLeads, activeLeadId, activeLead, leadDetailsLoading, leadDetailsError, summaries, loading, error, summaryError, onOpenLead, onCloseLead, onRetryLead, onPage, onReload }) {
+export default function LeadsView({ organization, showToast, leads, pageInfo, myLeads, activeLeadId, activeLead, leadDetailsLoading, leadDetailsError, statusHistory, statusHistoryPage, statusHistoryLoading, statusHistoryError, statusSaving, onLoadStatusHistory, onChangeLeadStatus, summaries, loading, error, summaryError, onOpenLead, onCloseLead, onRetryLead, onPage, onReload }) {
   const [activeTab, setActiveTab] = useState('leads')
 
   if (activeLeadId) {
-    return <LeadDetailsView lead={activeLead} loading={leadDetailsLoading} error={leadDetailsError} onBack={onCloseLead} onRetry={onRetryLead} />
+    return <LeadDetailsView lead={activeLead} loading={leadDetailsLoading} error={leadDetailsError} statusHistory={statusHistory} statusHistoryPage={statusHistoryPage} statusHistoryLoading={statusHistoryLoading} statusHistoryError={statusHistoryError} statusSaving={statusSaving} onChangeStatus={onChangeLeadStatus} onHistoryPage={(page) => onLoadStatusHistory(activeLeadId, page)} onBack={onCloseLead} onRetry={onRetryLead} />
   }
 
   return <div className="crm-content leads-page">

@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -18,11 +19,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+
 import com.crmlite.common.Constant;
 import com.crmlite.api.auth.services.CrmUserDetails;
 import com.crmlite.api.lead.dto.LeadDTO;
 import com.crmlite.api.lead.dto.LeadPreviewDTO;
 import com.crmlite.api.lead.dto.LeadRequest;
+import com.crmlite.api.lead.dto.ChangeLeadStatusRequest;
+import com.crmlite.api.lead.dto.LeadStatusHistoryDTO;
 import com.crmlite.api.lead.services.LeadService;
 
 @RestController
@@ -66,16 +71,17 @@ public class Leads {
                 organizationId,
                 pageable,
                 myLeads,
-                user == null ? null : user.getId()));
+                user));
     }
 
     @GetMapping("/{leadId}")
     @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<LeadDTO> getLead(
             @PathVariable String organizationId,
-            @PathVariable String leadId
+            @PathVariable String leadId,
+            @AuthenticationPrincipal CrmUserDetails user
     ) {
-        return ResponseEntity.ok(leadService.getLead(leadId, organizationId));
+        return ResponseEntity.ok(leadService.getLead(leadId, organizationId, user));
     }
 
     @PutMapping("/{leadId}")
@@ -87,6 +93,33 @@ public class Leads {
             @AuthenticationPrincipal CrmUserDetails user
     ) {
         return ResponseEntity.ok(leadService.update(leadId, request, organizationId, user));
+    }
+
+    @PatchMapping("/{leadId}/status")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
+    public ResponseEntity<LeadStatusHistoryDTO> changeLeadStatus(
+            @PathVariable String organizationId,
+            @PathVariable String leadId,
+            @Valid @RequestBody ChangeLeadStatusRequest request,
+            @AuthenticationPrincipal CrmUserDetails user
+    ) {
+        return ResponseEntity.ok(leadService.changeStatus(leadId, organizationId, request.status(), user));
+    }
+
+    @GetMapping("/{leadId}/status-history")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
+    public ResponseEntity<Page<LeadStatusHistoryDTO>> getLeadStatusHistory(
+            @PathVariable String organizationId,
+            @PathVariable String leadId,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "pageSize", defaultValue = "12") int pageSize,
+            @AuthenticationPrincipal CrmUserDetails user
+    ) {
+        if (page < 0 || pageSize < 1 || pageSize > 100) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(leadService.getStatusHistory(
+                leadId, organizationId, page, pageSize, user));
     }
 
     @DeleteMapping("/{leadId}")

@@ -8,6 +8,16 @@ export const leadModel = {
   getLead(organizationId, leadId) {
     return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/leads/${encodeURIComponent(leadId)}`)
   },
+  changeStatus(organizationId, leadId, status) {
+    return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/leads/${encodeURIComponent(leadId)}/status`, {
+      method: 'PATCH',
+      payload: { status },
+    })
+  },
+  getStatusHistory(organizationId, leadId, page = 0, pageSize = 10) {
+    const query = new URLSearchParams({ page, pageSize })
+    return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/leads/${encodeURIComponent(leadId)}/status-history?${query}`)
+  },
   getSummaries(organizationId) {
     return apiRequest(`/organizations/${encodeURIComponent(organizationId)}/summaries/leads`)
   },
