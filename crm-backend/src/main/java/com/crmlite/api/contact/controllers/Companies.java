@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +38,7 @@ public class Companies {
     }
 
     @PostMapping
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<CompanyDTO> createCompany(
             @PathVariable String organizationId,
             @AuthenticationPrincipal CrmUserDetails userDetails,
@@ -47,6 +49,7 @@ public class Companies {
     }
 
     @GetMapping
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<CompanyPageDTO> getCompanies(
             @PathVariable String organizationId,
             @RequestParam(name = "page", defaultValue = "0") int page,
@@ -63,6 +66,7 @@ public class Companies {
     }
 
     @GetMapping("/{companyId}")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<CompanyDTO> getCompany(
             @PathVariable String organizationId,
             @PathVariable String companyId
@@ -71,6 +75,7 @@ public class Companies {
     }
 
     @PutMapping("/{companyId}")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<CompanyDTO> updateCompany(
             @PathVariable String organizationId,
             @PathVariable String companyId,
@@ -80,6 +85,7 @@ public class Companies {
     }
 
     @DeleteMapping("/{companyId}")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public ResponseEntity<Void> deleteCompany(
             @PathVariable String organizationId,
             @PathVariable String companyId

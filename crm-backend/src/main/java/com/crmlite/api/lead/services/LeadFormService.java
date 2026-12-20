@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.criteria.CriteriaBuilder.In;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import com.crmlite.common.CRUD;
@@ -72,7 +71,6 @@ public class LeadFormService {
     }
     
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public LeadFormDTO createForm(String organizationId, LeadFormRequest request, CrmUserDetails user){
 
         LeadForm form = fromRequest(request);
@@ -86,6 +84,9 @@ public class LeadFormService {
         leadSource.setId(sharedId);
         leadSource.setName(form.getFormName());
         leadSource.setType(LeadSourceType.WEBSITE.name());
+        leadSource.setOrgId(organizationId);
+        leadSource.setCreatedAt(Instant.now());
+        
         this.leadSourceRepository.save(leadSource);
 
         LeadForm saved = this.repository.save(form);
@@ -96,7 +97,6 @@ public class LeadFormService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public List<LeadFormPreviewDTO> getForms(String organizationId) {
         List<LeadFormPreviewDTO> results = this.repository.getSummary(organizationId);
         Instant now = Instant.now();
@@ -114,13 +114,11 @@ public class LeadFormService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public LeadFormDTO getForm(String organizationId, String formId) {
         return new LeadFormDTO(findForm(formId, organizationId));
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public LeadFormDTO updateForm(
             String organizationId,
             String formId,
@@ -140,7 +138,6 @@ public class LeadFormService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public void deleteForm(String organizationId, String formId, CrmUserDetails user) {
         LeadForm form = findForm(formId, organizationId);
         repository.delete(form);

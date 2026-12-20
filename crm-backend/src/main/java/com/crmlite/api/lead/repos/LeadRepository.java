@@ -110,4 +110,15 @@ public interface LeadRepository extends JpaRepository<Lead, String> {
         GROUP BY l.status 
     """)
     public List<LeadStatusSummary> getStatusSummaries(@Param("orgId") String orgId);
+
+
+
+    @Query(value=""" 
+            SELECT assign_lead_round_robin(:leadId, :orgId)
+        """, 
+    nativeQuery=true)
+    public String assignLeadRoundRobin(@Param("orgId") String orgId, @Param("leadId") String leadId);
+
+
+
 }

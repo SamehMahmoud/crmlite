@@ -1,7 +1,6 @@
 package com.crmlite.api.contact.services;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.Set;
 
 import org.opentmf.commons.patch.JsonPatch;
@@ -60,7 +59,6 @@ public class ContactService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public ContactDTO createContact(NewContactRequest request, CrmUserDetails creator, String orgId) {
         validateRequest(request);
 
@@ -72,33 +70,28 @@ public class ContactService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Page<ContactDTO> getContacts(String orgId, Pageable pageable) {
         return contactRepository.findAllByOrgId(orgId, pageable)
                 .map(this::toContactDTO);
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Page<ContactPreviewDTO> getContactPreviews(String orgId, Pageable pageable) {
         return contactRepository.findContactPreviewsByOrgId(orgId, pageable);
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public ContactDTO getContact(String contactId, String orgId) {
         return toContactDTO(findContact(contactId, orgId));
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public Address getContactAddress(String contactId, String orgId, AddressSlot slot) {
         Contact contact = findContact(contactId, orgId);
         return getAddress(contact, slot);
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p3)")
     public Address createContactAddress(String contactId, AddressSlot slot, AddressRequest request, String orgId) {
         if (request == null) {
             throw new IllegalArgumentException("Address request is required");
@@ -117,7 +110,6 @@ public class ContactService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p3)")
     public Address updateContactAddress(String contactId, AddressSlot slot, AddressRequest request, String orgId) {
         if (request == null) {
             throw new IllegalArgumentException("Address request is required");
@@ -136,7 +128,6 @@ public class ContactService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public void deleteContactAddress(String contactId, AddressSlot slot, String orgId) {
         Contact contact = findContact(contactId, orgId);
         setAddress(contact, slot, null);
@@ -144,7 +135,6 @@ public class ContactService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public ContactDTO updateContact(String contactId, NewContactRequest request, String orgId) {
         validateRequest(request);
 
@@ -155,7 +145,6 @@ public class ContactService {
 
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public ContactDTO patchContact(String contactId, String orgId, JsonPatch patch){
         
             Contact existingContact = this.findContact(contactId, orgId);
@@ -180,7 +169,6 @@ public class ContactService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     public void deleteContact(String contactId, String orgId) {
         contactRepository.delete(findContact(contactId, orgId));
     }

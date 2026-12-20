@@ -2,16 +2,13 @@ package com.crmlite.api.contact.services;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.crmlite.api.auth.services.CrmUserDetails;
 import com.crmlite.api.contact.dto.CompanyDTO;
 import com.crmlite.api.contact.dto.NewCompanyDTO;
 import com.crmlite.api.contact.entities.Company;
 import com.crmlite.api.contact.repos.CompanyRepository;
-
 import jakarta.persistence.EntityNotFoundException;
 
 @Service
@@ -24,7 +21,6 @@ public class CompanyService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public CompanyDTO createCompany(NewCompanyDTO request, CrmUserDetails creator, String orgId) {
         validateRequest(request);
 
@@ -36,20 +32,17 @@ public class CompanyService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Page<CompanyDTO> getCompanies(String orgId, Pageable pageable) {
         return companyRepository.findAllByOrgId(orgId, pageable)
                 .map(CompanyDTO::new);
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public CompanyDTO getCompany(String companyId, String orgId) {
         return new CompanyDTO(findCompany(companyId, orgId));
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public CompanyDTO updateCompany(String companyId, NewCompanyDTO request, String orgId) {
         validateRequest(request);
 
@@ -59,7 +52,6 @@ public class CompanyService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     public void deleteCompany(String companyId, String orgId) {
         companyRepository.delete(findCompany(companyId, orgId));
     }

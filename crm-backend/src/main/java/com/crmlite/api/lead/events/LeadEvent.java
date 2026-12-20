@@ -40,4 +40,12 @@ public class LeadEvent extends ApplicationEvent implements Auditable {
         //log.setDetails(Map.of("name", leadName == null ? "" : leadName));
         return log;
     }
+
+    public Lead getLead() {
+        return lead;
+    }
+
+    public CRUD getOperation() {
+        return operation;
+    }
 }

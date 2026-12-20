@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.crmlite.api.auth.entities.User;
@@ -19,6 +18,7 @@ import com.crmlite.api.organization.dto.OrganizationMember;
 import com.crmlite.api.organization.dto.OrganizationRequest;
 import com.crmlite.api.organization.entities.Organization;
 import com.crmlite.api.organization.entities.UserOrg;
+import com.crmlite.api.organization.entities.UserOrgCompositeId;
 import com.crmlite.api.organization.entities.Organization.OrgStatus;
 import com.crmlite.api.organization.events.OrganizationActivatedEvent;
 import com.crmlite.api.organization.events.OrganizationCreatedEvent;
@@ -81,7 +81,6 @@ public class OrganizationService {
         return new OrganizationDTO(savedOrganization);
     }
 
-    @PreAuthorize("@organizationAuthorization.isOwner(#p0)")
     @Transactional
     public OrganizationDTO updateOrganization(String organizationId, OrganizationRequest request, CrmUserDetails actor) {
         Organization organization = organizationRepository.findById(organizationId)
@@ -102,7 +101,6 @@ public class OrganizationService {
         return updatedOrganization;
     }
 
-    @PreAuthorize("@organizationAuthorization.isOwner(#p0)")
     @Transactional
     public OrganizationDTO enableOrganization(String organizationId, CrmUserDetails actor) {
         Organization organization = findOrganization(organizationId);
@@ -112,7 +110,6 @@ public class OrganizationService {
         return activatedOrganization;
     }
 
-    @PreAuthorize("@organizationAuthorization.isOwner(#p0)")
     @Transactional
     public OrganizationDTO disableOrganization(String organizationId, CrmUserDetails actor) {
         Organization organization = findOrganization(organizationId);
@@ -139,7 +136,6 @@ public class OrganizationService {
     }
 
 
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     @Transactional
     public void removeMember(String organizationId, String memberUserId){
 
@@ -152,13 +148,20 @@ public class OrganizationService {
 
     
 
-    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Collection<OrganizationMember> getOrganizationMembers(String organizationId, int page, int pageSize){
 
         Pageable pageable = PageRequest.of(page, pageSize);
 
         return this.userOrgRepository.getOrganizationMembers(organizationId, pageable);
 
+    }
+
+    public UserOrg getMember(String orgId, String userId){
+        UserOrgCompositeId id = new UserOrgCompositeId();
+        id.setOrgId(orgId);
+        id.setUserId(userId);
+        return this.userOrgRepository.getReferenceById(id);
+        
     }
     
 

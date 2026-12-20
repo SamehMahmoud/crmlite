@@ -110,7 +110,7 @@ async function refreshAccessToken() {
   return refreshInFlight
 }
 
-export async function apiRequest(path, { method = 'GET', payload, contentType = 'application/json' } = {}) {
+async function fetchApiResponse(path, { method = 'GET', payload, contentType = 'application/json', signal, rootPath = false, requestHeaders = {} } = {}) {
   let accessToken = getAccessToken()
   if (!isTokenExempt(path)) {
     const refreshToken = getRefreshToken()
@@ -131,7 +131,7 @@ export async function apiRequest(path, { method = 'GET', payload, contentType = 
 
   let response
   try {
-    const headers = {}
+    const headers = { ...requestHeaders }
     const requiresCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())
     if (requiresCsrf) {
       Object.assign(headers, await getCsrfHeaders())
@@ -141,8 +141,10 @@ export async function apiRequest(path, { method = 'GET', payload, contentType = 
       accessToken = getAccessToken()
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`
     }
-    response = await fetch(`${API_URL}${path}`, {
+    const url = rootPath ? new URL(path, API_URL).toString() : `${API_URL}${path}`
+    response = await fetch(url, {
       method, credentials: 'include', headers,
+      ...(signal ? { signal } : {}),
       ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
     })
   } catch (error) {
@@ -150,11 +152,33 @@ export async function apiRequest(path, { method = 'GET', payload, contentType = 
     throw new Error('Can’t reach the CRM server. Check that the API is running.')
   }
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
+  return response
+}
+
+function throwApiResponseError(response, fallback) {
+  return response.json().catch(() => null).then((body) => {
     throw new Error(getErrorMessage(body, response.status === 401
       ? 'That email or password doesn’t look right.'
-      : 'We couldn’t complete your request. Please try again.'))
+      : fallback))
+  })
+}
+
+export async function apiRequest(path, options = {}) {
+  const response = await fetchApiResponse(path, options)
+  if (!response.ok) {
+    await throwApiResponseError(response, 'We couldn’t complete your request. Please try again.')
   }
   return response.json().catch(() => ({}))
+}
+
+export async function apiStreamRequest(path, { signal } = {}) {
+  const response = await fetchApiResponse(path, {
+    signal,
+    rootPath: true,
+    requestHeaders: { Accept: 'text/event-stream' },
+  })
+  if (!response.ok) {
+    await throwApiResponseError(response, 'We couldn’t open the notification stream. Please try again.')
+  }
+  return response
 }

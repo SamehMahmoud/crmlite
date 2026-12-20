@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,6 +56,7 @@ public class Org {
     }
 
     @PutMapping("/{organizationId}")
+    @PreAuthorize("@organizationAuthorization.isOwner(#p1)")
     public ResponseEntity<OrganizationDTO> updateOrganization(
             @AuthenticationPrincipal CrmUserDetails userDetails,
             @PathVariable String organizationId,
@@ -65,6 +67,7 @@ public class Org {
     }
 
     @PutMapping("/{organizationId}/enable")
+    @PreAuthorize("@organizationAuthorization.isOwner(#p1)")
     public ResponseEntity<OrganizationDTO> enableOrganization(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable String organizationId) {
@@ -73,6 +76,7 @@ public class Org {
     }
 
     @PutMapping("/{organizationId}/disable")
+    @PreAuthorize("@organizationAuthorization.isOwner(#p1)")
     public ResponseEntity<OrganizationDTO> disableOrganization(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable String organizationId) {
@@ -81,6 +85,7 @@ public class Org {
     }
 
     @PostMapping("/{organizationId}/invitations")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p2)")
     public ResponseEntity<OrgMembershipInvitationDTO> invite(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @Valid @RequestBody MembershipInvitationRequest request,
@@ -92,6 +97,7 @@ public class Org {
 
 
     @GetMapping("/{organizationId}/invitations")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     public ResponseEntity<Collection<OrgMembershipInvitationDTO>> getOrgInvitations(
         @AuthenticationPrincipal CrmUserDetails userDetails, 
         @PathVariable("organizationId") String orgId,
@@ -103,6 +109,7 @@ public class Org {
     }
 
     @PostMapping("/{organizationId}/invitations/{invitationId}/revoke")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     public ResponseEntity<Void> revokeInvitation(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable("organizationId") String organizationId,
@@ -113,6 +120,7 @@ public class Org {
     }
 
     @DeleteMapping("/{organizationId}/members/{memberId}")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     public ResponseEntity<?> removeMembership(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable("organizationId") String organizationId,
@@ -123,6 +131,7 @@ public class Org {
     }
 
     @GetMapping("/{organizationId}/members")
+    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public ResponseEntity<Collection<OrganizationMember>> getMemebers(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @PathVariable("organizationId") String organizationId,

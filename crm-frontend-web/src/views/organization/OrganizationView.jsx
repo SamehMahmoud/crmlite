@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
-import { ArrowRight, BarChart3, Bell, Building2, CalendarDays, CheckSquare, ChevronDown, CircleHelp, ContactRound, LayoutDashboard, Mail, Plus, Settings, Sparkles, Users, UserRound, WalletCards, X } from 'lucide-react'
+import { ArrowRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, CircleHelp, ContactRound, LayoutDashboard, Mail, Plus, Settings, Sparkles, Users, UserRound, WalletCards, X } from 'lucide-react'
 import CompaniesView from '../companies/CompaniesView.jsx'
 import ContactsView from '../contacts/ContactsView.jsx'
 import LeadsView from '../leads/LeadsView.jsx'
+import NotificationMenu from '../../components/NotificationMenu.jsx'
 
 function BrandIcon() {
   return <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 10.5 16 7l6 3.5M10 21.5 16 25l6-3.5M9 12v8m14-8v8M12 16h8" /><circle cx="8" cy="10" r="2.5" /><circle cx="24" cy="10" r="2.5" /><circle cx="8" cy="22" r="2.5" /><circle cx="24" cy="22" r="2.5" /><circle cx="16" cy="16" r="3" /></svg>
@@ -192,7 +193,7 @@ export default function OrganizationView({ controller }) {
             <div className="topbar-page"><span className="topbar-context">{organization?.name || 'Workspace'}</span><span className="topbar-divider">/</span><strong>{stage === 'team' ? 'Team' : stage === 'contacts' ? 'Contacts' : stage === 'companies' ? 'Companies' : stage === 'leads' ? 'Leads' : 'Overview'}</strong></div>
             <div className="topbar-actions">
               <button className="icon-button" aria-label="Help"><CircleHelp size={19} /></button>
-              <button className="icon-button notification-button" aria-label="Notifications"><Bell size={19} /><span className="notification-dot" /></button>
+              <NotificationMenu organizationId={organization?.id} />
               <span className="topbar-separator" />
               <button className="account-button" type="button" aria-label={`${userName} account`}><span className="user-avatar">{userInitials}</span><span className="account-copy"><strong>{userName}</strong><small>{userEmail}</small></span><ChevronDown size={15} /></button>
               <button className="topbar-signout" onClick={signOut}>Sign out</button>

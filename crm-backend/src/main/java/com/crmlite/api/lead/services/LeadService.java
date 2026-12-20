@@ -4,7 +4,6 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +45,6 @@ public class LeadService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public LeadDTO createByUser(LeadRequest leadRequest, String organizationId, CrmUserDetails userDetails) {
 
         if(userDetails == null)
@@ -105,7 +103,6 @@ public class LeadService {
 
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Page<LeadPreviewDTO> getLeads(String organizationId, Pageable pageable, boolean myLeads, String userId) {
         if (myLeads) {
             if (userId == null) {
@@ -117,13 +114,11 @@ public class LeadService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p1)")
     public LeadDTO getLead(String leadId, String organizationId) {
         return findLeadDTO(leadId, organizationId);
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isMember(#p2)")
     public LeadDTO update(String leadId, LeadRequest update, String organizationId, CrmUserDetails userDetails) {
         Lead lead = findLead(leadId, organizationId);
         lead.setName(update.getName());
@@ -141,7 +136,6 @@ public class LeadService {
     }
 
     @Transactional
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     public void remove(String leadId, String organizationId, CrmUserDetails user) {
         int deletedCount = leadRepository.deleteByLeadIdAndOrganizationId(leadId, organizationId);
         if (deletedCount == 0) {
@@ -162,7 +156,6 @@ public class LeadService {
 
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public Collection<LeadStatusSummary> getSummries(String organizationId){
         List<LeadStatusSummary> statusSummaries = this.leadRepository.getStatusSummaries(organizationId);
         return statusSummaries;

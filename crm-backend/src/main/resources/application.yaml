@@ -12,17 +12,19 @@ spring:
       connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
       timeout: ${REDIS_COMMAND_TIMEOUT:500ms}
   flyway:
-    validate-on-migrate: false   
+    validate-on-migrate: false 
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate  
      
 logging:
   level:
     org.springframework.security: DEBUG
     org.springframework.security.web.csrf: TRACE
 
-jpa:
-  hibernate:
-  ddl-auto: validate
 
+  
 jwt:
   access:
     secret: ${JWT_ACCESS_SECRET}

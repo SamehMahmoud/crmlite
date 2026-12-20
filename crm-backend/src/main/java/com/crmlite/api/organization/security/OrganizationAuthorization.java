@@ -5,12 +5,15 @@ import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.crmlite.api.auth.services.CrmUserDetails;
 import com.crmlite.api.organization.entities.UserOrg;
+import com.crmlite.api.organization.entities.UserOrg.UserRole;
 import com.crmlite.api.organization.repos.UserOrgRepository;
 
-@Component 
+@Service 
 public class OrganizationAuthorization {
 
     private UserOrgRepository repository;
@@ -19,7 +22,8 @@ public class OrganizationAuthorization {
         this.repository = repository;
     }
 
-    public boolean hasAnyRole(String organizationId, Set<UserOrg.UserRole> roles){
+    //@Transactional(readOnly = true)
+    private boolean hasAnyRole(String organizationId, Set<UserOrg.UserRole> roles){
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
@@ -48,16 +52,25 @@ public class OrganizationAuthorization {
     }
 
 
+    @Transactional(readOnly = true)
     public boolean isOwner(String orgId){
         return hasAnyRole(orgId, Set.of(UserOrg.UserRole.OWNER));
     }
 
+    @Transactional(readOnly = true)
     public boolean isAdmin(String orgId){
         return hasAnyRole(orgId, Set.of(UserOrg.UserRole.ADMIN, UserOrg.UserRole.OWNER));
     }
 
+    @Transactional(readOnly = true)
     public boolean isMember(String orgId){
         return hasAnyRole(orgId, Set.of(UserOrg.UserRole.MEMBER, UserOrg.UserRole.ADMIN, UserOrg.UserRole.OWNER));
+    }
+
+
+    @Transactional(readOnly = true)
+    public Optional<UserOrg.UserRole> getUserRole(String orgId, String userId){
+        return this.repository.findRole(orgId, userId);
     }
 
     

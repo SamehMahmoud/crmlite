@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +36,7 @@ public class Leads {
     }
 
     @PostMapping
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<LeadDTO> createLead(
             @PathVariable String organizationId,
             @RequestBody LeadRequest request,
@@ -46,6 +48,7 @@ public class Leads {
 
     // Lead list requests return the preview projection rather than the Lead entity.
     @GetMapping
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<Page<LeadPreviewDTO>> getLeads(
             @PathVariable String organizationId,
             @RequestParam(name = "page", defaultValue = "0") int page,
@@ -67,6 +70,7 @@ public class Leads {
     }
 
     @GetMapping("/{leadId}")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<LeadDTO> getLead(
             @PathVariable String organizationId,
             @PathVariable String leadId
@@ -75,6 +79,7 @@ public class Leads {
     }
 
     @PutMapping("/{leadId}")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<LeadDTO> updateLead(
             @PathVariable String organizationId,
             @PathVariable String leadId,
@@ -85,6 +90,7 @@ public class Leads {
     }
 
     @DeleteMapping("/{leadId}")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public ResponseEntity<Void> deleteLead(
             @PathVariable String organizationId,
             @PathVariable String leadId,

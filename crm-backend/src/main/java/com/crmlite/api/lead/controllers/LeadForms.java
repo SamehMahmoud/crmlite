@@ -3,6 +3,7 @@ package com.crmlite.api.lead.controllers;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +33,7 @@ public class LeadForms {
     }
 
     @PostMapping
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p2)")
     public ResponseEntity<LeadFormDTO> create(
         @AuthenticationPrincipal CrmUserDetails userDetails,
         @Valid @RequestBody LeadFormRequest request,
@@ -42,12 +44,14 @@ public class LeadForms {
     }
 
     @GetMapping
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public ResponseEntity<List<LeadFormPreviewDTO>> getForms(
         @PathVariable("organizationId") String organizationId) {
         return ResponseEntity.ok(service.getForms(organizationId));
     }
 
     @GetMapping("/{formId}")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public ResponseEntity<LeadFormDTO> getForm(
         @PathVariable("organizationId") String organizationId,
         @PathVariable("formId") String formId) {
@@ -55,6 +59,7 @@ public class LeadForms {
     }
 
     @PutMapping("/{formId}")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public ResponseEntity<LeadFormDTO> updateForm(
         @PathVariable("organizationId") String organizationId,
         @PathVariable("formId") String formId,
@@ -64,6 +69,7 @@ public class LeadForms {
     }
 
     @DeleteMapping("/{formId}")
+    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public ResponseEntity<Void> deleteForm(
         @PathVariable("organizationId") String organizationId,
         @PathVariable("formId") String formId,

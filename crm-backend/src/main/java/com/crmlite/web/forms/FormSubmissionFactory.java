@@ -34,7 +34,6 @@ public class FormSubmissionFactory {
                 if (field == null || field.getType() == null || field.getFieldName() == null || field.getFieldName().isBlank()) {
                     throw invalidSubmission("This form has an invalid field configuration.");
                 }
-
                 String leadField = resolveLeadField(field);
                 if (leadField != null && !assignedLeadFields.add(leadField)) {
                     throw invalidSubmission("This form contains more than one " + leadField + " field.");

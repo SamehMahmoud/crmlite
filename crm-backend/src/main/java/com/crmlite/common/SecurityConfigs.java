@@ -19,7 +19,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -70,7 +69,7 @@ public class SecurityConfigs {
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()));        
         
 
-        security.addFilterBefore(new CsrfDebugFilter(csrfTokens), CsrfFilter.class);        
+        //security.addFilterBefore(new CsrfDebugFilter(csrfTokens), CsrfFilter.class);        
     
         return security.build();
     }

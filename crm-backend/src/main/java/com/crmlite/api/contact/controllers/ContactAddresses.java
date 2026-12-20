@@ -2,6 +2,7 @@ package com.crmlite.api.contact.controllers;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +32,7 @@ public class ContactAddresses {
     }
 
     @GetMapping("/primary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<AddressDTO> getPrimaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId
@@ -42,6 +44,7 @@ public class ContactAddresses {
     }
 
     @PostMapping("/primary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<AddressDTO> createPrimaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId,
@@ -53,6 +56,7 @@ public class ContactAddresses {
     }
 
     @PutMapping("/primary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<AddressDTO> updatePrimaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId,
@@ -63,6 +67,7 @@ public class ContactAddresses {
     }
 
     @DeleteMapping("/primary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<Void> deletePrimaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId
@@ -72,6 +77,7 @@ public class ContactAddresses {
     }
 
     @GetMapping("/secondary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<AddressDTO> getSecondaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId
@@ -83,6 +89,7 @@ public class ContactAddresses {
     }
 
     @PostMapping("/secondary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<AddressDTO> createSecondaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId,
@@ -94,6 +101,7 @@ public class ContactAddresses {
     }
 
     @PutMapping("/secondary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<AddressDTO> updateSecondaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId,
@@ -104,6 +112,7 @@ public class ContactAddresses {
     }
 
     @DeleteMapping("/secondary")
+    @PreAuthorize("@organizationAuthorization.isMember(#p0)")
     public ResponseEntity<Void> deleteSecondaryAddress(
             @PathVariable String organizationId,
             @PathVariable String contactId

@@ -10,13 +10,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.crmlite.api.auth.entities.User;
 import com.crmlite.api.auth.repos.UserRepository;
 import com.crmlite.api.auth.services.CrmUserDetails;
+import com.crmlite.api.notification.services.NotificationService;
 import com.crmlite.api.organization.dto.MembershipInvitationRequest;
 import com.crmlite.api.organization.dto.OrgMembershipInvitationDTO;
 import com.crmlite.api.organization.dto.UserMembershipInvitationDTO;
@@ -50,6 +50,7 @@ public class MembershipInvitationService {
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
 
+
     @Autowired
     public MembershipInvitationService(MembershipInvitationRepo membershipInvitationRepo,UserRepository userRepository,
             UserOrgRepository userOrgRepository, OrganizationRepository organizationRepository) {
@@ -59,12 +60,15 @@ public class MembershipInvitationService {
         this.organizationRepository = organizationRepository;
     }
 
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p1)")
     @Transactional(label = "membership_invitation_creation")
     public OrgMembershipInvitationDTO inviteUser(CrmUserDetails invitor, String organizationId, MembershipInvitationRequest request){
         
         Organization organization = findOrganization(organizationId);
         UserOrg.UserRole role = UserRole.valueOf(request.getIntendedRole().toUpperCase());
+        
+        if(role == UserRole.OWNER)
+            throw new IllegalArgumentException("Invalid role '" + role + "'");
+
         String inviteeReference = request.getInviteeReference();
         MembershipInvitationRequest.InviteeRefernceType refernceType = request.getInviteeReferenceType();
 
@@ -161,7 +165,6 @@ public class MembershipInvitationService {
      * @param pageSize
      * @return
      */
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     public Collection<OrgMembershipInvitationDTO> getOrganizationInvitations(String organizationId, int page, int pageSize){
         Pageable pageable = PageRequest.of(page, pageSize);
         Collection<OrgMembershipInvitationDTO> result = this.membershipInvitationRepo.findByOrgId(organizationId, pageable);
@@ -237,7 +240,6 @@ public class MembershipInvitationService {
         
     }
 
-    @PreAuthorize("@organizationAuthorization.isAdmin(#p0)")
     @Transactional
     public void revokeInvitation(String organizationId, String invitationId, CrmUserDetails actor){
         Optional<MembershipInvitation> invitationOptional = this.membershipInvitationRepo
